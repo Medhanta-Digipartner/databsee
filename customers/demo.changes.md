@@ -124,3 +124,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-11-21 | Platform release v1.26.22 (D-135): fix round from the new-formulation runs: TrueBatch Tablets + Packing 0d29160, Logbook 91bb200 (2 new permissions), QMS 5a888a1, Operations 44f5224, LIMS 44d7ed4; LIMS reads master_lab_field_v1 and item_link_v1. |
 | 2026-11-28 | Platform release v1.26.34 (D-147): fix round 1128: TrueBatch Tablets 7e42d2a, Injectables 4b8117a, Capsules f47dd60, Oral Liquids 5135b6a, API 1d02796, LEAD ce4aad7, DIVE 6425f15, ASSURE e961537, QLIMS 70638c7, RISE 6dedb9c. |
 | 2026-11-29 | Platform release v1.27.0 (D-148): Medhanta Historian (medhanta-historian 22a0e25) with the simulated plant; product repos in Medhanta-Digipartner. |
+| 2026-11-29 | Platform release v1.27.1 (D-149): Historian 3a261bf, MMS 928956f (gate check, GRS, labels, sampling checklist). |
