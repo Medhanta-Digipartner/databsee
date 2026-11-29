@@ -156,6 +156,7 @@ services:
     env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/historian.env
     environment: { PORT: "3000", ML_URL: "http://historian-ml:8000" }
     networks: [default, historian-ml, historian-edge]
+    volumes: [historian-edge-key:/edge-share]   # the app writes the bundled collector's key here (no secret in the config)
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
@@ -170,10 +171,9 @@ services:
     image: medhanta/historian-edge:${HISTORIAN_COMMIT:-none}
     restart: unless-stopped
     profiles: [historian]
-    env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/historian.env
-    environment: { HISTORIAN_URL: "http://historian:3000" }
+    environment: { HISTORIAN_URL: "http://historian:3000" }   # no env_file: it never sees the app's database settings
     networks: [historian-edge]
-    volumes: [historian-buffer:/data]
+    volumes: [historian-buffer:/data, "historian-edge-key:/edge-share:ro"]
   truebatch:                         # TrueBatch Tablets, built from its own repo at the commit in apps/truebatch/manifest.json (D-27)
     image: medhanta/truebatch:${TRUEBATCH_COMMIT:-none}
     restart: unless-stopped
@@ -325,6 +325,7 @@ networks:
 volumes:
   pgdata:
   historian-buffer:
+  historian-edge-key:
   pgtls:
   pgca:
   caddy:

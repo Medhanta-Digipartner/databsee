@@ -47,8 +47,11 @@
       "equipment_v1"
     ]
   },
+  "signon": {
+    "backchannel_logout": "/backchannel-logout"
+  },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/medhanta-historian",
-    "commit": "3e6aad05b37d45616abcbcb4428ca131c2bb82e9"
+    "commit": "32d88a28115ba73652714297f5bd3b67ca1e0bf3"
   }
 }
