@@ -33,6 +33,10 @@
     {
       "code": "historian.audit.read",
       "label": "Read the audit trail and e-signatures"
+    },
+    {
+      "code": "historian.maintenance.plan",
+      "label": "Plan, close and dismiss predictive maintenance recommendations"
     }
   ],
   "publishes": [
@@ -40,7 +44,8 @@
     "tag_hourly_v1",
     "excursion_v1",
     "finding_v1",
-    "batch_v1"
+    "batch_v1",
+    "maintenance_recommendation_v1"
   ],
   "reads": {
     "master_data": [
@@ -52,6 +57,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/medhanta-historian",
-    "commit": "7d31655dec5b52af0764f7d18a192fe540667e8e"
+    "commit": "c128afc5b8d040387b14f1a7c50c1433912f4207"
   }
 }
