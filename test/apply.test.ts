@@ -1031,7 +1031,7 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
   it('PL-10 both images are pinned to the same full commit of the Capsules repo; Packing from ops/packing.Dockerfile with its own migrator', () => {
     expect(imageTags().TRUEBATCH_CAPSULES_COMMIT).toMatch(/^[0-9a-f]{40}$/);
     expect(imageTags().TRUEBATCH_CAPSULES_PACKING_COMMIT).toBe(imageTags().TRUEBATCH_CAPSULES_COMMIT);
-    expect(manifest('truebatch_capsules').source!.repo).toBe('https://github.com/maglesT/truebatch-capsules');
+    expect(manifest('truebatch_capsules').source!.repo).toBe('https://github.com/Medhanta-Digipartner/truebatch-capsules');
     expect(manifest('truebatch_capsules').source!.dockerfile).toBeUndefined();
     expect(manifest('truebatch_capsules').migrate).toBeUndefined();
     expect(manifest('truebatch_capsules_packing').source).toEqual({ ...manifest('truebatch_capsules').source, dockerfile: 'ops/packing.Dockerfile' });
@@ -1079,7 +1079,7 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
 
   it('PL-10 the LIMS image is pinned to a full commit of its repo, migrated by the default migrator', () => {
     expect(imageTags().LIMS_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-    expect(manifest('lims').source!.repo).toBe('https://github.com/maglesT/medhanta-lims');
+    expect(manifest('lims').source!.repo).toBe('https://github.com/Medhanta-Digipartner/medhanta-lims');
     expect(manifest('lims').migrate).toBeUndefined();
   });
 });
@@ -1106,7 +1106,7 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
 
   it('PL-10 the CLEAR image is pinned to a full commit of its repo, migrated by the default migrator', () => {
     expect(imageTags().AUDIT_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-    expect(manifest('audit').source!.repo).toBe('https://github.com/maglesT/audit-insp-syste');
+    expect(manifest('audit').source!.repo).toBe('https://github.com/Medhanta-Digipartner/audit-insp-syste');
     expect(manifest('audit').migrate).toBeUndefined();
   });
 });
@@ -1165,7 +1165,7 @@ describe('TrueBatch Liquids and TrueBatch Liquids Packing, two products from the
   it('PL-10 both images are pinned to one full commit of the Liquids repo; packing from its ops/packing.Dockerfile with its own migrator', () => {
     expect(imageTags().TRUEBATCH_LIQUIDS_COMMIT).toBe(manifest('truebatch_liquids').source!.commit);
     expect(imageTags().TRUEBATCH_LIQUIDS_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-    expect(manifest('truebatch_liquids').source!.repo).toBe('https://github.com/maglesT/truebatch-oral-liquids');
+    expect(manifest('truebatch_liquids').source!.repo).toBe('https://github.com/Medhanta-Digipartner/truebatch-oral-liquids');
     expect(manifest('truebatch_liquids').migrate).toBeUndefined();
     expect(manifest('truebatch_liquids_packing').source).toEqual({ ...manifest('truebatch_liquids').source, dockerfile: 'ops/packing.Dockerfile' });
     expect(manifest('truebatch_liquids_packing').migrate).toEqual({ command: ['node', 'dist/packing/migrate.js'] });
