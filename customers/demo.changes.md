@@ -131,3 +131,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-11-29 | Platform release v1.28.2 (D-153): Historian 7d31655 (back-channel logout, collector key volume, history alarms v2); HISTORIAN_EDGE_KEY removed from the demo secrets. |
 | 2026-11-29 | Platform release v1.28.3 (D-154): MMS weighings reach TrueBatch, MMS display fixes; mms=9edf260e68648b03f1da402de6685a0f8fb8c38a |
 | 2026-11-29 | Platform release v1.28.4 (D-155): Historian f5b88fd (predictive maintenance recommendations, Maintenance page). |
+| 2026-11-29 | Platform release v1.28.5 (D-156): MMS booth balance from master data, booth settings; mms=703f802ecfa0580381630a62ade9bb3a1216c3d7 |
