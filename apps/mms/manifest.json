@@ -101,7 +101,8 @@
       "material_v1",
       "supplier_v1",
       "product_v1",
-      "room_v1"
+      "room_v1",
+      "instrument_v1"
     ],
     "truebatch": [
       "material_use_v1",
@@ -156,6 +157,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/mater-managemen-syst",
-    "commit": "9edf260e68648b03f1da402de6685a0f8fb8c38a"
+    "commit": "703f802ecfa0580381630a62ade9bb3a1216c3d7"
   }
 }
