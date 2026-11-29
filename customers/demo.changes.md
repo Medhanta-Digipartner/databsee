@@ -133,3 +133,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-11-29 | Platform release v1.28.4 (D-155): Historian f5b88fd (predictive maintenance recommendations, Maintenance page). |
 | 2026-11-29 | Platform release v1.28.5 (D-156): MMS booth balance from master data, booth settings; mms=703f802ecfa0580381630a62ade9bb3a1216c3d7 |
 | 2026-11-29 | Platform release v1.28.6 (D-157): Historian press and AHU maintenance advice, MMS balance-only list; historian=4c37ab01800d1a89fbba6b699f60c8724421b71c mms=7d9eb26c99259d95f3297a421a9375ec495cb085 |
+| 2026-11-29 | Platform release v1.28.7 (D-158): Historian maintenance wording and early range; historian=778f66558022436f35fa8d9079f276e7ef62b48a |
