@@ -24,3 +24,4 @@ services:
   audit: { ports: ["127.0.0.1:8121:3000"] }   # Medhanta CLEAR
   truebatch_liquids: { ports: ["127.0.0.1:8117:3000"] }
   truebatch_liquids_packing: { ports: ["127.0.0.1:8118:3000"] }
+  historian: { ports: ["127.0.0.1:8122:3000"] }   # Medhanta Historian

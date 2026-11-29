@@ -144,6 +144,36 @@ services:
     restart: unless-stopped
     profiles: [ops]
     networks: [ops-ml]
+  historian:                         # Medhanta Historian, built from its own repo at the commit in apps/historian/manifest.json
+    image: medhanta/historian:${HISTORIAN_COMMIT:-none}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      historian-ml: { condition: service_started }
+      historian-edge: { condition: service_started }
+    profiles: [historian]
+    command: ["node", "dist/server/index.js"]   # apply.ts runs its migrations as historian_owner
+    env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/historian.env
+    environment: { PORT: "3000", ML_URL: "http://historian-ml:8000" }
+    networks: [default, historian-ml, historian-edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+  historian-ml:                      # its ML worker: internal network only, no database, no internet, CPU only
+    image: medhanta/historian-ml:${HISTORIAN_COMMIT:-none}
+    restart: unless-stopped
+    profiles: [historian]
+    networks: [historian-ml]
+  historian-edge:                    # its bundled collector (reads machines, never writes; disk buffer). Talks only to
+                                     # the historian app. On the demo (HISTORIAN_DEMO=1) it also runs the simulated
+                                     # plant inside the container (127.0.0.1 there; no port published).
+    image: medhanta/historian-edge:${HISTORIAN_COMMIT:-none}
+    restart: unless-stopped
+    profiles: [historian]
+    env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/historian.env
+    environment: { HISTORIAN_URL: "http://historian:3000" }
+    networks: [historian-edge]
+    volumes: [historian-buffer:/data]
   truebatch:                         # TrueBatch Tablets, built from its own repo at the commit in apps/truebatch/manifest.json (D-27)
     image: medhanta/truebatch:${TRUEBATCH_COMMIT:-none}
     restart: unless-stopped
@@ -290,8 +320,11 @@ secrets:
     file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/pg_superuser
 networks:
   ops-ml: { internal: true }
+  historian-ml: { internal: true }
+  historian-edge: { internal: true }   # on a plant, give this service a network that reaches the machines
 volumes:
   pgdata:
+  historian-buffer:
   pgtls:
   pgca:
   caddy:

@@ -13,6 +13,7 @@ export const PRODUCTS: Record<string, ProductInfo> = {
   lims: { name: 'Medhanta QLIMS', tagline: 'The QC laboratory: specifications, methods, samples, analyses, review and certificates of analysis', initials: 'LI', logo: true },
   audit: { name: 'Medhanta CLEAR', tagline: 'Compliance Library for Evaluation and Audit Readiness: audit checklists from the GMP regulations', initials: 'CL', logo: true },
   ops: { name: 'Medhanta RISE', tagline: 'OEE, losses, process parameters and advice', initials: 'OP', logo: true },
+  historian: { name: 'Medhanta Historian', tagline: 'Machine data from OPC UA, Modbus and MQTT: trends, alarms, batches and explainable ML', initials: 'HI' },
   truebatch: { name: 'TrueBatch Tablets', tagline: 'Electronic batch records for tablets, dispensing to QA release of bulk', initials: 'TB', logo: true },
   truebatch_api: { name: 'TrueBatch API', tagline: 'Electronic batch records for APIs made by chemical synthesis, first charge to QA release of the packed drums', initials: 'TA', logo: true },
   truebatch_capsules: { name: 'TrueBatch Capsules', tagline: 'Electronic batch records for hard and soft gel capsules, dispensing to QA release of bulk filled capsules', initials: 'TC', logo: true },

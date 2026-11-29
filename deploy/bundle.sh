@@ -31,6 +31,11 @@ for p in $(yq -r '.licences[]' "$config"); do
     docker build -q -t "medhanta/$p-ml:$commit" "$src/ml" >/dev/null
     products="$products medhanta/$p-ml:$commit"
   fi
+  # A product with a bundled collector (the Historian's edge agent) builds it from edge/Dockerfile (repo root as context).
+  if [ -f "$src/edge/Dockerfile" ]; then
+    docker build -q -f "$src/edge/Dockerfile" -t "medhanta/$p-edge:$commit" "$src" >/dev/null
+    products="$products medhanta/$p-edge:$commit"
+  fi
   # A product that migrates itself (manifest "migrate": {"command": [...]}: TrueBatch Tablets Packing) brings its
   # migrations in its image.
   if [ "$(jq -r 'has("migrate")' "$m")" = false ]; then rm -rf "$work/db/$p" && cp -r "$src/db/migrations" "$work/db/$p"; fi

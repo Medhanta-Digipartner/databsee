@@ -19,7 +19,7 @@ people:
       mms.source.approve, mms.lot.disposition, mms.fg.release, mms.audit.read, mms.audit.review,
       deviations.deviation.classify, deviations.deviation.approve, deviations.deviation.close, deviations.capa.verify, deviations.qa.oversee, deviations.audit.read,
       qms.qa.sign, qms.audit.read,
-      qual.protocol.approve, qual.report.approve, qual.audit.read, ops.audit.read]
+      qual.protocol.approve, qual.report.approve, qual.audit.read, ops.audit.read, historian.data.read, historian.alarm.ack, historian.limit.sign, historian.model.approve, historian.audit.read]
   qa.officer1:
     name: Rahul Nair
     dept: QA
@@ -27,7 +27,7 @@ people:
       logbook.entry.verify, logbook.review.read, logbook.audit.read,
       mms.count.approve, mms.disposal.approve, mms.return.decide, mms.lot.correct, mms.audit.read, mms.audit.review, mms.settings.manage,
       deviations.deviation.report, deviations.deviation.classify, deviations.qa.oversee, deviations.capa.raise, deviations.audit.read, deviations.settings.manage,
-      qms.record.work, qms.qa.sign, qms.audit.read, ops.data.read, ops.audit.read]
+      qms.record.work, qms.qa.sign, qms.audit.read, ops.data.read, ops.audit.read, historian.data.read, historian.alarm.ack, historian.audit.read]
   qa.officer2:
     name: Sneha Kulkarni
     dept: QA (validation)
@@ -44,12 +44,12 @@ people:
     codes: [logbook.review.read, logbook.review.sign, logbook.breakdown.release, logbook.settings.draft, logbook.entry.correct_others, logbook.entry.verify,
       deviations.deviation.report, deviations.investigation.write, deviations.capa.complete,
       mms.issue.confirm, mms.fg.handover, qms.record.work,
-      recruitment.requisition.raise, recruitment.department.read, recruitment.offer.approve, recruitment.interview.feedback, ops.data.read, ops.parameter.approve, ops.golden.exclude]
+      recruitment.requisition.raise, recruitment.department.read, recruitment.offer.approve, recruitment.interview.feedback, ops.data.read, ops.parameter.approve, ops.golden.exclude, historian.data.read, historian.alarm.ack]
   prod.sup1:
     name: Anil Patil
     dept: Production (granulation, compression)
     codes: [logbook.entry.record_use, logbook.entry.record_cleaning, logbook.entry.record_general, logbook.entry.verify, logbook.entry.correct_others,
-      logbook.voice_note.record, deviations.deviation.report, deviations.capa.complete, mms.issue.confirm, ops.data.read, ops.entry.write, ops.entry.correct_any]
+      logbook.voice_note.record, deviations.deviation.report, deviations.capa.complete, mms.issue.confirm, ops.data.read, ops.entry.write, ops.entry.correct_any, historian.data.read, historian.alarm.ack]
   prod.sup2:
     name: Meena Joshi
     dept: Production (coating, packing)
@@ -58,7 +58,7 @@ people:
   prod.op1:
     name: Ramesh Yadav
     dept: Production (operator)
-    codes: [logbook.entry.record_use, logbook.entry.record_cleaning, logbook.entry.record_general, logbook.voice_note.record, deviations.deviation.report, ops.entry.write]
+    codes: [logbook.entry.record_use, logbook.entry.record_cleaning, logbook.entry.record_general, logbook.voice_note.record, deviations.deviation.report, ops.entry.write, historian.data.read]
   prod.op2:
     name: Sunita Devi
     dept: Production (packing operator)
@@ -98,12 +98,12 @@ people:
     dept: Engineering
     codes: [core.masterdata.edit, core.masterdata.view,
       logbook.entry.record_maintenance, logbook.entry.record_calibration, logbook.entry.record_requalification, logbook.site.manage, logbook.advice.ask, logbook.review.read,
-      qual.item.edit, qual.run.execute, deviations.deviation.report, deviations.investigation.write, deviations.capa.complete, ops.data.read, ops.masterdata.edit, ops.link.refresh, ops.import.run, ops.model.train, ops.site.edit]
+      qual.item.edit, qual.run.execute, deviations.deviation.report, deviations.investigation.write, deviations.capa.complete, ops.data.read, ops.masterdata.edit, ops.link.refresh, ops.import.run, ops.model.train, ops.site.edit, historian.data.read, historian.alarm.ack, historian.connection.edit, historian.tag.edit, historian.model.train, historian.audit.read]
   eng.tech:
     name: Imran Shaikh
     dept: Engineering
     codes: [logbook.entry.record_maintenance, logbook.entry.record_calibration, logbook.entry.record_requalification, logbook.entry.record_general, logbook.advice.ask,
-      logbook.voice_note.record, qual.run.execute]
+      logbook.voice_note.record, qual.run.execute, historian.data.read, historian.alarm.ack, historian.connection.edit, historian.tag.edit]
   purchase.mgr:
     name: Neha Agarwal
     dept: Purchase
