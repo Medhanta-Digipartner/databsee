@@ -287,7 +287,7 @@ describe('PL-08 the Logbook, a product kept in its own repo (D-29)', () => {
 describe('Material Management, a product kept in its own repo (MMS D-55)', () => {
   const mms = {
     ...base, licences: ['hello', 'mms'],
-    links: { hello: { master_data: ['equipment_v1'] }, mms: { master_data: ['material_v1', 'supplier_v1', 'product_v1', 'room_v1'] } },
+    links: { hello: { master_data: ['equipment_v1'] }, mms: { master_data: ['material_v1', 'supplier_v1', 'product_v1', 'room_v1', 'instrument_v1'] } },
   };
   const raw = {
     ...rawSecrets,
