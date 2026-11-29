@@ -308,7 +308,7 @@ describe('Material Management, a product kept in its own repo (MMS D-55)', () =>
     expect(env.MMS_DATABASE_URL).toMatch(/^postgres:\/\/mms_app:.*@db:5432\/mms$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://mms.ci.example/cb');
     expect(mms.links.mms.master_data).toEqual(manifest('mms').reads!.master_data);
-    expect(manifest('mms').publishes).toEqual(['lot_v1', 'lot_test_v1', 'dispense_v1']);   // D-151 weighings for TrueBatch   // lots and QC numbers for TrueBatch (MMS D-56, D-28)
+    expect(manifest('mms').publishes).toEqual(['lot_v1', 'lot_test_v1', 'dispense_v1', 'dispense_lot_pick_v1']);   // D-151 weighings for TrueBatch   // lots and QC numbers for TrueBatch (MMS D-56, D-28)
   });
 
   it('PL-10 its image is pinned to a full commit', () => {
