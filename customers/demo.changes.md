@@ -128,3 +128,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-11-29 | Platform release v1.27.2 (D-150): Historian 02edefb (readings table). |
 | 2026-11-29 | Platform release v1.28.0 (D-151): MMS d68b18a (warehouse map, dispensing, FG note), TrueBatch Tablets 557ff61, Capsules 702c9d9, Oral Liquids 1f3db27, API ada75bf, Injectables 14b4a73; demo MMS simulated balances on. |
 | 2026-11-29 | Platform release v1.28.1 (D-152): Historian 3e6aad0, MMS 9efb943, TrueBatch Tablets bff6866, Capsules b6da91b, Oral Liquids dd212c7, API 2ca1bab, Injectables 6c93a41. |
+| 2026-11-29 | Platform release v1.28.2 (D-153): Historian 7d31655 (back-channel logout, collector key volume, history alarms v2); HISTORIAN_EDGE_KEY removed from the demo secrets. |
