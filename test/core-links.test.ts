@@ -161,14 +161,20 @@ describe('D-77 D-78 logos and plant time', () => {
     expect(Object.entries(PRODUCTS).filter(([, p]) => p.logo).map(([k]) => k).sort()).toEqual(files);
   });
 
-  it('D-78 dates and times read in plant time, 24-hour like the rest of the suite: "17 Nov, 22:57 IST" (year when not this year; printed always)', () => {
+  it('D-78 / display round 1201: dates and times read in plant time, 24-hour, always with the year: "17 Nov 2026, 22:57 IST"', () => {
     const now = new Date('2026-11-20T12:00:00Z');
-    expect(plantTime('2026-11-17T17:27:23Z', false, now)).toBe('17 Nov, 22:57 IST');
-    expect(plantTime('2026-11-17T18:45:00Z', false, now)).toBe('18 Nov, 00:15 IST');
-    expect(plantTime('2025-09-01T06:30:00Z', false, now)).toBe('1 Sep 2025, 12:00 IST');
+    expect(plantTime('2026-11-17T17:27:23Z', false, now)).toBe('17 Nov 2026, 22:57 IST');
     expect(plantTime('2026-11-17T17:27:23Z', true, now)).toBe('17 Nov 2026, 22:57 IST');
-    expect(plantTime('2026-12-31T19:00:00Z', false, now)).toBe('1 Jan 2027, 00:30 IST');
+    expect(plantTime('2026-11-17T18:45:00Z')).toBe('18 Nov 2026, 00:15 IST');      // UTC 18:30+ rolls to the next IST day
+    expect(plantTime('2026-11-29T19:09:00Z')).toBe('30 Nov 2026, 00:39 IST');      // midnight hour is 00, never 12 am
+    expect(plantTime('2025-09-01T06:30:00Z')).toBe('1 Sep 2025, 12:00 IST');       // Sep, never Sept; day without a leading zero
+    expect(plantTime('2026-12-31T19:00:00Z')).toBe('1 Jan 2027, 00:30 IST');
+    expect(plantTime(new Date('2026-03-05T03:35:00Z'))).toBe('5 Mar 2026, 09:05 IST');
     expect(plantTime(null)).toBe('');
-    expect(plantDate('2026-12-01')).toBe('1 Dec 2026');
+    expect(plantTime('')).toBe('');
+    expect(plantDate('2026-12-01')).toBe('1 Dec 2026');                           // a calendar date: no zone shift
+    expect(plantDate('2026-09-09')).toBe('9 Sep 2026');
+    expect(plantDate('2026-11-30T19:00:00Z')).toBe('1 Dec 2026');                  // a moment: its IST day
+    expect(plantDate(null)).toBe('');
   });
 });
