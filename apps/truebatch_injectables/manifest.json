@@ -99,7 +99,8 @@
     "mms": [
       "lot_v1",
       "lot_test_v1",
-      "dispense_v1"
+      "dispense_v1",
+      "dispense_lot_pick_v1"
     ],
     "lims": [
       "coa_v1",
@@ -109,6 +110,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-injectabless",
-    "commit": "c7687e226877983496f23975bdfc7df2abd06fd3"
+    "commit": "2349b710db5c693c22d4b4b46044a1f2f633f0d2"
   }
 }

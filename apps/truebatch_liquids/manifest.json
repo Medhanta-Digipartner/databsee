@@ -83,7 +83,8 @@
     "mms": [
       "lot_v1",
       "lot_test_v1",
-      "dispense_v1"
+      "dispense_v1",
+      "dispense_lot_pick_v1"
     ],
     "recruitment": [
       "training_v1"
@@ -95,6 +96,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-oral-liquids",
-    "commit": "a9051060998998ac9ed63c7a16ce34b5ced99a79"
+    "commit": "00aa06e724e6133219751fe6df3f1ed96296efef"
   }
 }

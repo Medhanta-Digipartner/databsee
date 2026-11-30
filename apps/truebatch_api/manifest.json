@@ -84,7 +84,8 @@
     "mms": [
       "lot_v1",
       "lot_test_v1",
-      "dispense_v1"
+      "dispense_v1",
+      "dispense_lot_pick_v1"
     ],
     "recruitment": [
       "training_v1"
@@ -96,6 +97,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-api",
-    "commit": "741aaa1caa6e67cb090da204b19a1c8675115161"
+    "commit": "f575e731753573051405cd26db1ac0b388381efb"
   }
 }

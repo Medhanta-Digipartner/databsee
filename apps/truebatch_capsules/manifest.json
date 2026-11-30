@@ -83,7 +83,8 @@
     "mms": [
       "lot_v1",
       "lot_test_v1",
-      "dispense_v1"
+      "dispense_v1",
+      "dispense_lot_pick_v1"
     ],
     "recruitment": [
       "training_v1"
@@ -95,6 +96,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-capsules",
-    "commit": "9e8b169ce14b5d3a6e84c27143b33f358f940861"
+    "commit": "045e09b9a848510f4dd7bda105e08f3735e389f9"
   }
 }

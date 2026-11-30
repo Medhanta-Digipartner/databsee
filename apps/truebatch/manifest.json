@@ -85,7 +85,8 @@
     "mms": [
       "lot_v1",
       "lot_test_v1",
-      "dispense_v1"
+      "dispense_v1",
+      "dispense_lot_pick_v1"
     ],
     "recruitment": [
       "training_v1"
@@ -100,6 +101,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/TrueBatch-Tablets",
-    "commit": "524d2d6807a90c244ff9e5f848def00e714e39de"
+    "commit": "dc4fd04f1f9af82566684f9ce7bed72ef9a08da9"
   }
 }
