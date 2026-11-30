@@ -18,5 +18,5 @@
   ],
   "publishes": ["qualification_v1", "protocol_v1", "cleaning_validation_v1"],
   "reads": { "master_data": ["equipment_v1", "instrument_v1", "room_v1", "product_v1"], "identity": ["employee_v1"], "logbook": ["equipment_status_v1"] },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/prot", "commit": "c14ae4bc0bc5433c5366e5a4009c7e84fe5731ea" }
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/prot", "commit": "f889e08b6b09e77b255a25e1e1f5b589db1107a2" }
 }
