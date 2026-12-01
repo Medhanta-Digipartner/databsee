@@ -20,6 +20,11 @@ const months = z.number({ error: 'Months must be a whole number.' }).int('Months
 export const GRADES = ['A', 'B', 'C', 'D', 'CNC'] as const;
 // D-125: how the expiry follows from the shelf life, the same choices as TrueBatch packing.
 export const EXPIRY_RULES = ['month before', 'same month'] as const;
+// D-166: a balance's weight figures: a number above 0 (to 9 decimals, as instrument_v1 publishes them).
+const weight = (what: string) => z.number({ error: `${what} must be a number.` }).min(0.000000001, `${what} must be more than 0.`)
+  .max(999999999, `${what} is too large.`).refine((n) => Number(n.toFixed(9)) === n, `${what} has more than 9 decimals.`).optional();
+/** A balance among the instruments: its type names it (Balance, Analytical balance, Platform balance, ...). */
+export const isBalance = (type: string | undefined | null) => /balance/i.test(type ?? '');
 const care = { cleanHoldHours: hours, dirtyHoldHours: hours, pmFrequencyDays: days, calibrationFrequencyDays: days, requalificationFrequencyMonths: months };
 /** The system checks on each kind's own fields (A11 6 / SchM 20.6: no critical batch data is entered here). */
 export const FIELDS = {
@@ -29,7 +34,21 @@ export const FIELDS = {
   // D-69 (owner, 2026-11-17): and how long a passed SIP (steam in place) stays valid (days, empty = not applicable).
   equipment: z.object({ type: text, make: text, model: text, serial: text, equipmentClass: z.enum(['process', 'engineering_system']).optional(), ...care,
     decontaminationValidDays: days, gloveTestEveryDays: days, sipValidDays: days }).strict(),
-  instrument: z.object({ type: text, make: text, model: text, serial: text, needsCalibration: z.boolean().optional(), ...care }).strict(),
+  // D-166 (round 3, 1 Dec 2026): a balance's readability, capacity and minimum weight, in its weight unit (g or kg), from
+  // its specification and qualification; optional; products that weigh (MMS dispensing) read them instead of the name.
+  instrument: z.object({ type: text, make: text, model: text, serial: text, needsCalibration: z.boolean().optional(), ...care,
+    readability: weight('Readability'), capacity: weight('Capacity'), minWeight: weight('Minimum weight'),
+    weightUnit: z.enum(['g', 'kg'], { error: 'Weight unit must be g or kg.' }).optional() }).strict()
+    .superRefine((f, ctx) => {
+      const given = [f.readability, f.capacity, f.minWeight].some((x) => x !== undefined);
+      const problem = (message: string) => ctx.addIssue({ code: 'custom', message });
+      if (given && !isBalance(f.type)) problem('Readability, capacity and minimum weight are for a balance only (its type names it a balance).');
+      if (given && !f.weightUnit) problem('Give the weight unit (g or kg) of the readability, capacity and minimum weight.');
+      if (!given && f.weightUnit) problem('A weight unit goes with a readability, capacity or minimum weight.');
+      if (f.capacity !== undefined && f.readability !== undefined && f.readability >= f.capacity) problem('The readability must be below the capacity.');
+      if (f.capacity !== undefined && f.minWeight !== undefined && f.minWeight >= f.capacity) problem('The minimum weight must be below the capacity.');
+      if (f.readability !== undefined && f.minWeight !== undefined && f.minWeight < f.readability) problem('The minimum weight cannot be below the readability.');
+    }),
   // A room is operation-based (cleaned after use: dirty hold, clean hold) or frequency-based (cleaned every N hours).
   room: z.object({ area: text, grade: z.enum(GRADES, { error: 'Grade must be A, B, C, D, CNC or empty.' }).optional(), cleaningBasis: z.enum(['operation', 'frequency']).optional(), cleaningFrequencyHours: hours,
     cleanHoldHours: hours, dirtyHoldHours: hours, pmFrequencyDays: days, requalificationFrequencyMonths: months }).strict()

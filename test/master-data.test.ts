@@ -209,6 +209,49 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     await su.end();
   });
 
+  it('PL-08 a balance\'s readability, capacity and minimum weight are optional instrument fields, checked, read through instrument_v1 as last columns (D-166)', async () => {
+    const bad = (fields: object) => editor.call('POST', '/api/items', { kind: 'instrument', code: code(`W${Math.random().toString(36).slice(2, 6)}`), name: 'x', fields, reason: 'r' });
+    const bal = await add('instrument', code('WB'), 'Precision balance 6 kg', { type: 'Balance', readability: 0.01, capacity: 6200, minWeight: 0.5, weightUnit: 'g' });
+    await add('instrument', code('WP'), 'Platform balance 300 kg', { type: 'Platform balance', readability: 0.001, capacity: 300, weightUnit: 'kg' });
+    await add('instrument', code('WN'), 'Balance set up before D-166', { type: 'Balance' });
+    for (const f of [
+      { type: 'Balance', readability: 0, capacity: 10, weightUnit: 'g' },             // not above 0
+      { type: 'Balance', readability: -0.1, weightUnit: 'g' },
+      { type: 'Balance', readability: '0.01', weightUnit: 'g' },                      // a number, not text
+      { type: 'Balance', readability: 0.01 },                                         // no unit
+      { type: 'Balance', weightUnit: 'g' },                                           // a unit with no figure
+      { type: 'Balance', readability: 0.01, weightUnit: 'mg' },                       // g or kg only
+      { type: 'Balance', readability: 10, capacity: 10, weightUnit: 'g' },            // readability below the capacity
+      { type: 'Balance', capacity: 10, minWeight: 10, weightUnit: 'g' },              // minimum weight below the capacity
+      { type: 'Balance', readability: 0.01, minWeight: 0.001, weightUnit: 'g' },      // minimum weight not below the readability
+      { type: 'pH meter', readability: 0.01, weightUnit: 'g' },                       // balances only
+    ]) expect((await bad(f)).statusCode, JSON.stringify(f)).toBe(400);
+    expect((await editor.call('POST', '/api/items', { kind: 'equipment', code: code('WE'), name: 'x', fields: { readability: 0.01, weightUnit: 'g' }, reason: 'r' })).statusCode).toBe(400);
+    // A change is a new version with its reason.
+    expect((await editor.call('PATCH', `/api/items/${bal}`, { fields: { type: 'Balance', readability: 0.01, capacity: 6100, minWeight: 0.5, weightUnit: 'g' },
+      reason: 'capacity per the new calibration certificate' })).statusCode).toBe(200);
+    const su = postgres({ database: 'master_data', onnotice: () => {}, max: 1 });
+    await su`select platform.set_link('hello_app', array['instrument_v1'], true, 'CC-MD4', 'hello reads the balance figures')`;
+    await enableLogin('hello_app');
+    const hello = postgres({ database: 'master_data', username: 'hello_app', password: 'test-only', onnotice: () => {}, max: 1 });
+    const rows = await hello`select code, version, readability::text, capacity::text, min_weight::text, weight_unit from report.instrument_v1
+      where code in (${code('WB')}, ${code('WP')}, ${code('WN')}) order by code`;
+    expect(rows).toEqual([
+      { code: code('WB'), version: 2, readability: '0.01', capacity: '6100', min_weight: '0.5', weight_unit: 'g' },
+      { code: code('WN'), version: 1, readability: null, capacity: null, min_weight: null, weight_unit: null },
+      { code: code('WP'), version: 1, readability: '0.001', capacity: '300', min_weight: null, weight_unit: 'kg' },
+    ]);
+    const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
+      where table_schema = 'report' and table_name = 'instrument_v1' order by ordinal_position`;
+    expect(cols.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'type', 'make', 'model', 'serial', 'needs_calibration', 'room_code', 'read_at', 'data_as_of',
+      'clean_hold_hours', 'dirty_hold_hours', 'pm_frequency_days', 'calibration_frequency_days', 'requalification_frequency_months',
+      'readability', 'capacity', 'min_weight', 'weight_unit']);
+    expect(cols.slice(-4).map((c) => c.data_type)).toEqual(['numeric', 'numeric', 'numeric', 'text']);
+    await su`select platform.set_link('hello_app', array['instrument_v1'], false, 'CC-MD4', 'cleanup')`;
+    await hello.end();
+    await su.end();
+  });
+
   it('PL-08 master data owns a product\'s approved shelf life and expiry rule, versioned, read through product_v1 as last columns (D-125)', async () => {
     const bad = (kind: string, fields: object) => editor.call('POST', '/api/items', { kind, code: code(`L${Math.random().toString(36).slice(2, 6)}`), name: 'x', fields, reason: 'r' });
     const pk = await add('product', code('SLP'), 'Metformin 500 mg blister 10 x 10', { kind: 'pack', shelfLifeMonths: 24, expiryRule: 'month before' });

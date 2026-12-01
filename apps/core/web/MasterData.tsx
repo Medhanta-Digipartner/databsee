@@ -11,7 +11,7 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'material', label: 'Materials' }, { kind: 'supplier', label: 'Suppliers' }, { kind: 'product', label: 'Products' },
 ];
 
-type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry';
+type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'decimal' | 'wunit';
 /** D-24: maintenance, cleaning and requalification parameters (empty = not applicable). */
 const CARE: [string, string, Input][] = [
   ['cleanHoldHours', 'Clean hold (hours)', 'number'], ['dirtyHoldHours', 'Dirty hold (hours)', 'number'],
@@ -25,7 +25,9 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
     ['decontaminationValidDays', 'Decontamination (VHP) valid for (days, isolators and RABS)', 'number'], ['gloveTestEveryDays', 'Glove test every (days, isolators and RABS)', 'number'],
     // D-69: from its qualification.
     ['sipValidDays', 'SIP valid for (days)', 'number']],
-  instrument: [['type', 'Type', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ['needsCalibration', 'Needs calibration', 'check'], ...CARE],
+  instrument: [['type', 'Type', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ['needsCalibration', 'Needs calibration', 'check'], ...CARE,
+    // D-166: a balance's figures (shown only when the type names a balance), in one weight unit.
+    ['weightUnit', 'Weight unit', 'wunit'], ['readability', 'Readability', 'decimal'], ['capacity', 'Capacity', 'decimal'], ['minWeight', 'Minimum weight', 'decimal']],
   room: [['area', 'Area', 'text'], ['grade', 'Grade', 'grade'], ['cleaningBasis', 'Room cleaning', 'basis'], ['cleaningFrequencyHours', 'Cleaning every (hours, frequency-based rooms)', 'number'],
     ...CARE.filter(([n]) => n !== 'calibrationFrequencyDays')],
   material: [['category', 'Category', 'category'], ['unit', 'Unit', 'text']],
@@ -35,6 +37,11 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
     // D-125: the approved shelf life of this row (bulk or pack); TrueBatch packing reads it.
     ['shelfLifeMonths', 'Shelf life (months)', 'number'], ['expiryRule', 'Expiry', 'expiry']],
 };
+
+/** D-166: the fields only a balance has; an instrument is a balance when its type names it (Balance, Platform balance, ...). */
+const BALANCE_ONLY = new Set(['weightUnit', 'readability', 'capacity', 'minWeight']);
+const isBalance = (type: unknown) => /balance/i.test(String(type ?? ''));
+const shown = (kind: Kind, name: string, type: unknown) => kind !== 'instrument' || !BALANCE_ONLY.has(name) || isBalance(type);
 
 /** D-64: a product is bulk (made in TrueBatch Tablets) or a finished pack (made in TrueBatch Tablets Packing). */
 const PRODUCT_KIND: Record<string, string> = { bulk: 'Bulk product', pack: 'Pack (finished pack)' };
@@ -76,20 +83,28 @@ function fieldsFrom(kind: Kind, f: Record<string, string>) {
   const out: Record<string, unknown> = {};
   for (const [name, , input] of FIELDS[kind]) {
     if (input === 'check') out[name] = f[name] === 'on';
-    else if (input === 'number') { if (f[name]?.trim()) out[name] = Number(f[name]); }
+    else if (input === 'number' || input === 'decimal') { if (f[name]?.trim()) out[name] = Number(f[name]); }
     else if (f[name]) out[name] = f[name];
   }
+  // D-166: the weight unit goes with a balance figure only.
+  if (out.weightUnit !== undefined && ['readability', 'capacity', 'minWeight'].every((n) => out[n] === undefined)) delete out.weightUnit;
   return out;
 }
 
 function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string, unknown> }) {
+  // D-166: the balance figures show while the type names a balance.
+  const [type, setType] = useState(String(values.type ?? ''));
   return (
     <>
-      {FIELDS[kind].map(([name, label, input]) =>
+      {FIELDS[kind].filter(([name]) => shown(kind, name, type)).map(([name, label, input]) =>
         input === 'check' ? (
           <label key={name} className="check"><input type="checkbox" name={name} defaultChecked={Boolean(values[name])} /> <span>{label}</span></label>
         ) : input === 'number' ? (
           <label key={name}>{label}<input name={name} type="number" min={1} step={1} inputMode="numeric" defaultValue={values[name] === undefined ? '' : String(values[name])} /></label>
+        ) : input === 'decimal' ? (
+          <label key={name}>{label}<input name={name} type="number" min={0} step="any" inputMode="decimal" defaultValue={values[name] === undefined ? '' : String(values[name])} /></label>
+        ) : input === 'wunit' ? (
+          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? 'g')}><option value="g">g</option><option value="kg">kg</option></select></label>
         ) : input === 'grade' ? (
           <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}>
             <option value="">None</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="CNC">CNC (controlled not classified)</option>
@@ -115,7 +130,7 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
             <option value="starting">Starting material</option><option value="packaging">Packaging material</option><option value="intermediate">Intermediate</option><option value="other">Other</option>
           </select></label>
         ) : (
-          <label key={name}>{label}<input name={name} defaultValue={String(values[name] ?? '')} /></label>
+          <label key={name}>{label}<input name={name} defaultValue={String(values[name] ?? '')} onChange={name === 'type' ? (e) => setType(e.target.value) : undefined} /></label>
         ),
       )}
     </>
@@ -139,6 +154,8 @@ export function MasterData({ canEdit }: { canEdit: boolean }) {
 
 function ItemList({ kind, open, canEdit }: { kind: Kind; open: (id: string) => void; canEdit: boolean }) {
   const [items, setItems] = useState<Item[]>([]);
+  // A new blank form after each add (its inputs and what they show, e.g. a balance's figures, start again).
+  const [added, setAdded] = useState(0);
   const a = useAction();
   const load = useCallback(() => api<Item[]>('GET', `/api/items?kind=${kind}`).then(setItems), [kind]);
   useEffect(() => { void load(); }, [load]);
@@ -157,13 +174,12 @@ function ItemList({ kind, open, canEdit }: { kind: Kind; open: (id: string) => v
       </table>
       <p className="muted">Audit trail export: <a href="/api/export/master-data-history.csv">master-data history</a></p>
       {canEdit && (
-        <form key={kind} onSubmit={(e) => {
+        <form key={`${kind}-${added}`} onSubmit={(e) => {
           e.preventDefault();
-          const el = e.currentTarget;
           const f = form(e);
           void a.run(async () => {
             await api('POST', '/api/items', { kind, code: f.code, name: f.name, fields: fieldsFrom(kind, f), reason: f.reason });
-            el.reset();
+            setAdded((n) => n + 1);
             await load();
           });
         }}>
@@ -228,7 +244,7 @@ function ItemPage({ id, canEdit, back }: { id: string; canEdit: boolean; back: (
             </p>
           </form>
         ) : (
-          <table className="facts"><tbody>{FIELDS[it.kind].map(([n, l, input]) => <tr key={n}><th>{l}</th><td>{it.fields[n] === undefined || it.fields[n] === '' ? '—' : fieldText(it.kind, { [n]: it.fields[n] }).replace(/^[^:]*: /, '')}</td></tr>)}</tbody></table>
+          <table className="facts"><tbody>{FIELDS[it.kind].filter(([n]) => shown(it.kind, n, it.fields.type)).map(([n, l, input]) => <tr key={n}><th>{l}</th><td>{it.fields[n] === undefined || it.fields[n] === '' ? '—' : fieldText(it.kind, { [n]: it.fields[n] }).replace(/^[^:]*: /, '')}</td></tr>)}</tbody></table>
         )}
         <a.Error />
       </div>
