@@ -65,42 +65,25 @@
     "batch_requirement_v1"
   ],
   "reads": {
-    "master_data": [
-      "equipment_v1",
-      "instrument_v1",
-      "room_v1",
-      "material_v1",
-      "product_v1",
-      "item_link_v1"
-    ],
-    "deviations": [
-      "deviation_v1"
-    ],
-    "qms": [
-      "change_v1"
-    ],
-    "logbook": [
-      "equipment_status_v1"
-    ],
-    "mms": [
-      "lot_v1",
-      "lot_test_v1",
-      "dispense_v1",
-      "dispense_lot_pick_v1"
-    ],
-    "recruitment": [
-      "training_v1"
-    ],
-    "lims": [
-      "coa_v1",
-      "result_v1"
-    ],
-    "ops": [
-      "running_batch_v1"
-    ]
+    "master_data": ["equipment_v1", "instrument_v1", "room_v1", "material_v1", "product_v1", "item_link_v1"],
+    "deviations": ["deviation_v1"],
+    "qms": ["change_v1"],
+    "logbook": ["equipment_status_v1"],
+    "mms": ["lot_v1", "lot_test_v1", "dispense_v1", "dispense_lot_pick_v1"],
+    "recruitment": ["training_v1"],
+    "lims": ["coa_v1", "result_v1"],
+    "ops": ["running_batch_v1"],
+    "truebatch_packing": ["material_use_v1"],
+    "truebatch_injectables": ["material_use_v1"],
+    "truebatch_injectables_packing": ["material_use_v1"],
+    "truebatch_capsules": ["material_use_v1"],
+    "truebatch_capsules_packing": ["material_use_v1"],
+    "truebatch_liquids": ["material_use_v1"],
+    "truebatch_liquids_packing": ["material_use_v1"],
+    "truebatch_api": ["material_use_v1"]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/TrueBatch-Tablets",
-    "commit": "1f141e4ff76d14eb96728dcec1ccc9eb656a873d"
+    "commit": "74c8d813d97bcaa9c9b4d7c50945b42bc9547589"
   }
 }
