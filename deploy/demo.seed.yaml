@@ -14,7 +14,7 @@ people:
   qa.head:   # D-30: identity admin who also holds QA signing codes
     name: Kavita Rao
     dept: QA
-    codes: [core.people.manage, core.masterdata.view,
+    codes: [logbook.breakdown.release, core.people.manage, core.masterdata.view,
       logbook.review.read, logbook.review.sign, logbook.settings.approve, logbook.audit.read, logbook.exception.decide,
       mms.source.approve, mms.lot.disposition, mms.fg.release, mms.audit.read, mms.audit.review,
       deviations.deviation.classify, deviations.deviation.approve, deviations.deviation.close, deviations.capa.verify, deviations.qa.oversee, deviations.audit.read,
@@ -23,7 +23,7 @@ people:
   qa.officer1:
     name: Rahul Nair
     dept: QA
-    codes: [core.masterdata.view,
+    codes: [logbook.breakdown.release, core.masterdata.view,
       logbook.entry.verify, logbook.review.read, logbook.audit.read,
       mms.count.approve, mms.disposal.approve, mms.return.decide, mms.lot.correct, mms.audit.read, mms.audit.review, mms.settings.manage,
       deviations.deviation.report, deviations.deviation.classify, deviations.qa.oversee, deviations.capa.raise, deviations.audit.read, deviations.settings.manage,
@@ -31,7 +31,7 @@ people:
   qa.officer2:
     name: Sneha Kulkarni
     dept: QA (validation)
-    codes: [qual.item.edit, qual.item.status, qual.protocol.write, qual.discrepancy.write, qual.discrepancy.close, qual.results.review,
+    codes: [logbook.breakdown.release, qual.item.edit, qual.item.status, qual.protocol.write, qual.discrepancy.write, qual.discrepancy.close, qual.results.review,
       qual.report.write, qual.audit.read, qual.alerts.manage, qual.settings.manage,
       deviations.deviation.report, deviations.investigation.write, qms.record.work]
   qa.ap:
@@ -41,7 +41,7 @@ people:
   prod.head:
     name: Vikram Singh
     dept: Production
-    codes: [logbook.review.read, logbook.review.sign, logbook.breakdown.release, logbook.settings.draft, logbook.entry.correct_others, logbook.entry.verify,
+    codes: [logbook.review.read, logbook.review.sign, logbook.settings.draft, logbook.entry.correct_others, logbook.entry.verify,
       deviations.deviation.report, deviations.investigation.write, deviations.capa.complete,
       mms.issue.confirm, mms.fg.handover, qms.record.work,
       recruitment.requisition.raise, recruitment.department.read, recruitment.offer.approve, recruitment.interview.feedback, ops.data.read, ops.parameter.approve, ops.golden.exclude, historian.data.read, historian.alarm.ack, historian.maintenance.plan]

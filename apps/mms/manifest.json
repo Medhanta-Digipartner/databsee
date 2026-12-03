@@ -150,7 +150,8 @@
     "lims": [
       "coa_v1",
       "result_v1",
-      "sample_v1"
+      "sample_v1",
+      "oos_v1"
     ],
     "qms": [
       "supplier_approval_v1"
