@@ -159,3 +159,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-04 | Platform release v1.28.30 (D-183): Historian phases 2 to 4; historian=57d6b6f692c5cbcb4711b3e8961dcb967369cc07 ops=e002df3c12a1ff6acbadf2dc0a95bb66f1216ec6 deviations=68c27bf3d40f812b197a163eab2639487b934163 logbook=0b8f3d353c11d24d294336cc721c953de2e2b65e qms=3f1704cdc2bfc5ff3f7998e273969d6559a38bb4 |
 | 2026-12-04 | Platform release v1.28.31 (D-184): Historian ML worker hotfix; historian=aff0eec880b110e7a751042007774f19ea8a5861 |
 | 2026-12-04 | Platform release v1.28.32 (D-185): Historian ML worker package pins; historian=37da5cc571eda46d332381e1c7c2dd498e4afde2 |
+| 2026-12-04 | Platform release v1.28.33 (D-186): Historian links round 2; historian=ac43a5a370155c6346b9e75d5e37e70aa5fdaaa3 logbook=bcade07dfcb81a9123650822ee2703e5392c032f deviations=1af84e444ed6b8b89d215387452a4919106a3029 |
