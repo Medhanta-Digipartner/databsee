@@ -63,13 +63,13 @@ describe('core screens', () => {
     await card.getByRole('checkbox', { name: /core\.masterdata\.view/ }).check();
     await card.getByLabel('Reason', { exact: true }).fill('needs to read master data');
     await card.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(() => page.locator('.card', { hasText: 'History' }).textContent()).toContain('Granted core.masterdata.view');
+    await expect.poll(() => page.locator('.card', { hasText: 'History' }).textContent()).toContain('Granted in Medhanta Platform (people, master data): Read master data');
     expect(await card.textContent()).toContain(`granted by Name of webadmin${run}`);
 
     await card.getByLabel('Copy from').selectOption({ label: `webmodel${run}: Name of webmodel${run}` });
     await card.getByLabel('Reason', { exact: true }).fill('same job as model');
     await card.getByRole('button', { name: 'Copy' }).click();
-    await expect.poll(() => page.locator('.card', { hasText: 'History' }).textContent()).toContain('Granted core.masterdata.edit');
+    await expect.poll(() => page.locator('.card', { hasText: 'History' }).textContent()).toContain('Granted in Medhanta Platform (people, master data): Edit master data');
     expect(await card.getByRole('checkbox', { name: /core\.masterdata\.edit/ }).isChecked()).toBe(true);
     expect(await card.getByRole('checkbox', { name: /core\.people\.manage/ }).isChecked()).toBe(false);
     expect(await page.locator('.card', { hasText: 'History' }).textContent()).toContain(`same job as model (copied from webmodel${run})`);

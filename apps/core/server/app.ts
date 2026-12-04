@@ -685,7 +685,10 @@ export function buildApp(deps: Deps) {
       lockedAt: lock?.at ?? null,
       mfa: (await sql`select 1 from mfa_factor where employee_id = ${id} and confirmed_at is not null`).length > 0,
       versions: await sql`select * from employee_version where employee_id = ${id} order by version`,
-      grants: await sql`select product, code, granted, by_name, at, reason from permission_grant where employee_id = ${id} order by id`,
+      // A-10: each line with the permission's name (its latest label, also for a withdrawn permission), not only its code.
+      grants: await sql`select g.product, g.code, l.label, g.granted, g.by_name, g.at, g.reason from permission_grant g
+        left join lateral (select e.label from permission_event e where e.code = g.code order by e.id desc limit 1) l on true
+        where g.employee_id = ${id} order by g.id`,
       credentialEvents: await sql`select kind, product, by_name, reason, at from credential_event where employee_id = ${id} order by id`,
     };
   });

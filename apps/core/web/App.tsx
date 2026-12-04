@@ -334,7 +334,7 @@ interface History {
   mfa: boolean;
   employee: { login: string; full_name: string; email: string | null; active: boolean; identity_verified_by: string; identity_verified_how: string };
   versions: { version: number; full_name: string; email: string | null; active: boolean; changed_by_name: string; changed_at: string; reason: string }[];
-  grants: { product: string; code: string; granted: boolean; by_name: string; at: string; reason: string }[];
+  grants: { product: string; code: string; label: string | null; granted: boolean; by_name: string; at: string; reason: string }[];
   credentialEvents: { kind: string; product: string; by_name: string | null; reason: string | null; at: string }[];
 }
 
@@ -409,8 +409,8 @@ function PersonPage({ id, me, back }: { id: string; me: Me; back: () => void }) 
           <tbody>
             {[
               ...h.versions.map((v) => ({ at: v.changed_at, what: `Version ${v.version}: ${v.full_name}, ${v.email ?? 'no email'}, ${v.active ? 'active' : 'inactive'}`, by: v.changed_by_name, reason: v.reason })),
-              ...h.grants.map((g) => ({ at: g.at, what: `${g.granted ? 'Granted' : 'Removed'} ${g.code}`, by: g.by_name, reason: g.reason })),
-              ...h.credentialEvents.map((c) => ({ at: c.at, what: `${c.kind.replace('_', ' ')} (${c.product})`, by: c.by_name ?? '', reason: c.reason ?? '' })),
+              ...h.grants.map((g) => ({ at: g.at, what: `${g.granted ? 'Granted' : 'Removed'} in ${permissionProductName(g.product)}: ${g.label ?? g.code}`, by: g.by_name, reason: g.reason })),
+              ...h.credentialEvents.map((c) => ({ at: c.at, what: `${c.kind.replace('_', ' ')}${c.product ? ` (${permissionProductName(c.product)})` : ''}`, by: c.by_name ?? '', reason: c.reason ?? '' })),
             ].sort((x, y) => x.at.localeCompare(y.at)).map((r, i) => (
               <tr key={i}><td>{when(r.at)}</td><td>{r.what}</td><td>{r.by}</td><td>{r.reason}</td></tr>
             ))}

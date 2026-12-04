@@ -70,6 +70,8 @@ describe('PL-02 / PL-01 the permission register', () => {
     const h = (await admin.call('GET', `/api/employees/${id}/history`)).json();
     expect(h.grants.map((g: { code: string; granted: boolean; reason: string }) => [g.code, g.granted, g.reason]))
       .toEqual([['core.masterdata.view', true, 'test'], ['core.masterdata.edit', true, 'now edits'], ['core.masterdata.view', false, 'now edits']]);
+    // A-10: each history line carries the permission's name.
+    expect(h.grants.map((g: { label: string }) => g.label)).toEqual(['Read master data', 'Edit master data', 'Read master data']);
   });
 
   it('PL-01 copy from another person gives the same set in that product and logs each change with the reason', async () => {
