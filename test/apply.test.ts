@@ -11,6 +11,17 @@ import { enableLogin, sqlstate } from './db.js';
 import { makeEmployee, run } from './core.js';
 
 const PW = 'test-only-apply-password';
+// D-167: one stock across products, so each TrueBatch edition reads the others' material_use_v1 (live use of each lot).
+const TB_EDITIONS = ['truebatch', 'truebatch_packing', 'truebatch_injectables', 'truebatch_injectables_packing', 'truebatch_capsules',
+  'truebatch_capsules_packing', 'truebatch_liquids', 'truebatch_liquids_packing', 'truebatch_api'];
+/** An edition reads its own providers (in this order), then every other edition's material_use_v1 (D-167). */
+function expectEditionReads(product: string, own: string[]) {
+  const reads = manifest(product).reads!;
+  const others = TB_EDITIONS.filter((e) => e !== product && !own.includes(e));
+  expect(Object.keys(reads)).toEqual([...own, ...others]);
+  for (const e of others) expect(reads[e], `${product} -> ${e}`).toEqual(['material_use_v1']);
+}
+const withoutEditions = (r: Record<string, string[]>) => Object.fromEntries(Object.entries(r).filter(([k]) => !TB_EDITIONS.includes(k)));
 const rawSecrets = {
   logins: { postgres: PW, core_app: PW, hello_app: PW, ext_audit: PW },
   oidc: { jwks: { keys: [{ kty: 'test' }] }, cookie_keys: ['test-only-cookie-key-1'], clients: { hello: 'test-only-client-secret' } },
@@ -419,7 +430,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
       truebatch_capsules: fromCapsules, truebatch_capsules_packing: fromCapsulesPacking, truebatch_liquids: fromLiquids, truebatch_liquids_packing: fromLiquidsPacking, truebatch_api: fromApi, lims: fromLims, qms: fromQms, ops: fromOps, ...reads } = manifest('deviations').reads!;
     expect(fromOps).toEqual(['cpv_signal_v1']);   // D-129 CPV signals QA sent (Deviations D-66)
     expect(fromQms).toEqual(['capa_v1']);   // QMS owns CAPA while linked (Deviations D-63, QMS D-23)
-    expect(fromLims).toEqual(['oos_v1']);   // OOS phase II picked from LIMS once licensed (Deviations D-60, D-109)
+    expect(fromLims).toEqual(['oos_v1', 'instrument_use_v1']);   // OOS phase II picked from LIMS once licensed (Deviations D-60, D-109); instruments used (D-95 readers round 2)
     expect(dev.links.deviations).toEqual(reads);
     expect(fromTrueBatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch once licensed (Deviations D-51, D-28)
     expect(fromPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch Tablets Packing once licensed (Deviations D-53, D-31; D-57 reads its batches and uses)
@@ -546,7 +557,7 @@ describe('TrueBatch Tablets, a product kept in its own repo (D-27)', () => {
     expect(env.MASTER_DATA_DATABASE_URL).toMatch(/^postgres:\/\/truebatch_app:.*@db:5432\/master_data$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch.ci.example/cb');
     expect(tb.links.truebatch.master_data).toEqual(manifest('truebatch').reads!.master_data);
-    expect(Object.keys(manifest('truebatch').reads!)).toEqual(['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims', 'ops']);   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
+    expectEditionReads('truebatch', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims', 'ops']);   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
     expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1']);   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
     expect(() => checkConfig({ ...tb, links: { ...tb.links, truebatch: { ...tb.links.truebatch, deviations: ['deviation_v1'] } } }, raw))
       .toThrow(/link truebatch -> deviations: provider is not licensed/);
@@ -641,8 +652,8 @@ describe('TrueBatch Tablets Packing, a second product from the TrueBatch repo (D
 
   it('PL-08 the Packing links: every view read is published by its provider; each provider URL comes only with its link', () => {
     const reads = manifest('truebatch_packing').reads!;
-    expect(Object.keys(reads)).toEqual(['master_data', 'truebatch', 'mms', 'logbook', 'deviations', 'qms', 'recruitment', 'lims', 'ops']);   // training_v1 (TB-23)
-    expect(reads.truebatch).toEqual(['batch_fact_v1', 'deviation_note_v1']);   // the bulk batch's open deviations block packing release (S24)
+    expectEditionReads('truebatch_packing', ['master_data', 'truebatch', 'mms', 'logbook', 'deviations', 'qms', 'recruitment', 'lims', 'ops']);   // training_v1 (TB-23)
+    expect(reads.truebatch).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1']);   // the bulk batch's open deviations block packing release (S24)
     for (const provider of ['truebatch', 'mms', 'logbook', 'deviations', 'qms'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
     const all = {
@@ -866,7 +877,7 @@ describe('TrueBatch Injectables, its own product from its own repo (D-43)', () =
   it('PL-08 every view Injectables reads is published by its provider', () => {
     const reads = manifest('truebatch_injectables').reads!;
     // + qual (the line's media fill) and recruitment (training to sign, TI-32): D-74.
-    expect(Object.keys(reads)).toEqual(['qual', 'recruitment', 'master_data', 'deviations', 'qms', 'logbook', 'mms', 'lims']);
+    expectEditionReads('truebatch_injectables', ['qual', 'recruitment', 'master_data', 'deviations', 'qms', 'logbook', 'mms', 'lims']);
     for (const provider of ['qual', 'recruitment', 'deviations', 'qms', 'logbook', 'mms'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
   });
@@ -918,7 +929,7 @@ describe('TrueBatch API, its own product from its own repo (D-88)', () => {
 
   it('PL-08 every view TrueBatch API reads is published by its provider', () => {
     const reads = manifest('truebatch_api').reads!;
-    expect(Object.keys(reads)).toEqual(['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
+    expectEditionReads('truebatch_api', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
     for (const provider of ['deviations', 'qms', 'logbook', 'mms', 'recruitment'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
   });
@@ -961,7 +972,7 @@ describe('TrueBatch Injectables Packing, a second product from the Injectables r
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch-injectables-packing.ci.example/cb');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-injectables-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8114\n}');
     const reads = manifest('truebatch_injectables_packing').reads!;
-    expect(reads.truebatch_injectables).toEqual(['batch_fact_v1']);
+    expect(reads.truebatch_injectables).toEqual(['batch_fact_v1', 'material_use_v1']);
     for (const provider of ['truebatch_injectables', 'mms', 'logbook', 'deviations', 'qms'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
     expect(() => checkConfig({ ...tip, links: { ...tip.links, truebatch_injectables_packing: { ...tip.links.truebatch_injectables_packing, truebatch_injectables: ['batch_fact_v1'] } } }, raw))
@@ -1020,9 +1031,10 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
   it('PL-08 every view Capsules and Capsules Packing read is published by its provider; Packing reads Capsules\' bulk batches and deviation notes', () => {
     const reads = manifest('truebatch_capsules').reads!;
     const { ops: _ops, ...tb } = manifest('truebatch').reads!;   // Operations' running-batch panel is Tablets only (1.26.26)
-    expect(reads).toEqual({ ...tb, master_data: tb.master_data!.filter((v) => v !== 'item_link_v1') });
+    expect(withoutEditions(reads)).toEqual({ ...withoutEditions(tb), master_data: tb.master_data!.filter((v) => v !== 'item_link_v1') });
+    expectEditionReads('truebatch_capsules', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
     const preads = manifest('truebatch_capsules_packing').reads!;
-    expect(preads.truebatch_capsules).toEqual(['batch_fact_v1', 'deviation_note_v1']);
+    expect(preads.truebatch_capsules).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1']);
     for (const [r, p] of [[reads, 'truebatch_capsules'], [preads, 'truebatch_capsules_packing']] as const)
       for (const provider of Object.keys(r).filter((x) => x !== 'master_data'))
         expect(r[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), `${p} -> ${provider}`).toEqual([]);
@@ -1153,13 +1165,12 @@ describe('TrueBatch Liquids and TrueBatch Liquids Packing, two products from the
   });
 
   it('PL-08 every view Liquids and Liquids Packing read is published by its provider', () => {
-    const reads = manifest('truebatch_liquids').reads!;
-    expect(Object.keys(reads)).toEqual(['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
+    expectEditionReads('truebatch_liquids', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
     for (const p of ['truebatch_liquids', 'truebatch_liquids_packing']) {
       const r = manifest(p).reads!;
       for (const provider of Object.keys(r).filter((x) => x !== 'master_data')) expect(r[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), `${p} -> ${provider}`).toEqual([]);
     }
-    expect(manifest('truebatch_liquids_packing').reads!.truebatch_liquids).toEqual(['batch_fact_v1', 'deviation_note_v1']);
+    expect(manifest('truebatch_liquids_packing').reads!.truebatch_liquids).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1']);
   });
 
   it('PL-10 both images are pinned to one full commit of the Liquids repo; packing from its ops/packing.Dockerfile with its own migrator', () => {

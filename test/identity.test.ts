@@ -118,6 +118,19 @@ describe('PL-02 / PL-01 the permission register', () => {
     expect(csv).toContain(`granted${run},core,core.masterdata.edit,false,Name of ${adminLogin}`);
   });
 
+  it('TI-4 report.permission_grant_v1 lists current grants only, and no one reads it without a link', async () => {
+    const id = await makeEmployee(`pgv${run}`);
+    const admin = await signIn(t.app, adminLogin);
+    const su = superuser();
+    const rows = async () => (await su`select product, code from report.permission_grant_v1 where employee_id = ${id} order by code`).map((r) => ({ ...r }));
+    expect((await admin.call('PUT', `/api/employees/${id}/permissions`, { product: 'core', codes: ['core.masterdata.edit', 'core.masterdata.view'], reason: 'editor' })).statusCode).toBe(200);
+    expect(await rows()).toEqual([{ product: 'core', code: 'core.masterdata.edit' }, { product: 'core', code: 'core.masterdata.view' }]);
+    expect((await admin.call('PUT', `/api/employees/${id}/permissions`, { product: 'core', codes: ['core.masterdata.view'], reason: 'reader only' })).statusCode).toBe(200);
+    expect(await rows()).toEqual([{ product: 'core', code: 'core.masterdata.view' }]);
+    expect((await su`select has_table_privilege('public', 'report.permission_grant_v1', 'select') as p`)[0]!.p).toBe(false);
+    await su.end();
+  });
+
   it('PL-02 a grant without a reason, or of a permission the product does not offer, is refused', async () => {
     const id = await makeEmployee(`noreason${run}`);
     const admin = await signIn(t.app, adminLogin);

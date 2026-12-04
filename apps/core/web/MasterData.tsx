@@ -52,7 +52,7 @@ const shown = (kind: Kind, name: string, type: unknown) => kind !== 'instrument'
 /** D-64: a product is bulk (made in TrueBatch Tablets) or a finished pack (made in TrueBatch Tablets Packing). */
 const PRODUCT_KIND: Record<string, string> = { bulk: 'Bulk product', pack: 'Pack (finished pack)' };
 const CATEGORY: Record<string, string> = { starting: 'Starting material', packaging: 'Packaging material', intermediate: 'Intermediate', other: 'Other' };
-const EQCLASS: Record<string, string> = { process: 'Process equipment', engineering_system: 'Engineering system' };
+const EQCLASS: Record<string, string> = { process: 'Process equipment', engineering_system: 'Engineering system', laboratory: 'QC laboratory equipment' };
 const BASIS: Record<string, string> = { operation: 'Operation-based', frequency: 'Frequency-based' };
 /** D-125: how the expiry follows from the shelf life (the same choices as TrueBatch packing). */
 const EXPIRY_RULE: Record<string, string> = { 'month before': 'Month of manufacture + shelf life − 1', 'same month': 'Month of manufacture + shelf life' };
@@ -146,7 +146,7 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
         ) : input === 'eqclass' ? (
           // CO-1: chosen by the person, never preselected.
           <label key={name}>{label}<select name={name} required defaultValue={String(values[name] ?? '')}>
-            <option value="">Choose a category…</option><option value="process">Process equipment</option><option value="engineering_system">Engineering system (utility: HVAC, water, steam, gases, power…)</option>
+            <option value="">Choose a category…</option><option value="process">Process equipment</option><option value="engineering_system">Engineering system (utility: HVAC, water, steam, gases, power…)</option><option value="laboratory">QC laboratory equipment</option>
           </select></label>
         ) : input === 'category' ? (
           // CO-1: a required choice starts empty, never on the first option.
