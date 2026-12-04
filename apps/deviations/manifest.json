@@ -63,7 +63,8 @@
       "product_v1"
     ],
     "identity": [
-      "employee_v1"
+      "employee_v1",
+      "permission_grant_v1"
     ],
     "logbook": [
       "equipment_v1",

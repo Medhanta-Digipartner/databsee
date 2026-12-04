@@ -403,7 +403,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     ...base, licences: ['hello', 'logbook', 'deviations'],
     links: {
       hello: { master_data: ['equipment_v1'] },
-      deviations: { identity: ['employee_v1'], master_data: ['room_v1', 'equipment_v1', 'instrument_v1', 'product_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
+      deviations: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'instrument_v1', 'product_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
     },
   };
   const raw = {

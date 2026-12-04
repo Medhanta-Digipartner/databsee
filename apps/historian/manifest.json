@@ -51,6 +51,10 @@
     "master_data": [
       "equipment_v1",
       "product_v1"
+    ],
+    "identity": [
+      "employee_v1",
+      "permission_grant_v1"
     ]
   },
   "signon": {
