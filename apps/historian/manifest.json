@@ -49,7 +49,8 @@
   ],
   "reads": {
     "master_data": [
-      "equipment_v1"
+      "equipment_v1",
+      "product_v1"
     ]
   },
   "signon": {
@@ -57,6 +58,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/medhanta-historian",
-    "commit": "f9a3299bae667f2a53c153bcdbbadf2d05f5d049"
+    "commit": "aaa36c29e9f0794953c60d8ab01f0d671c1780e5"
   }
 }

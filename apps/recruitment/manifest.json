@@ -19,5 +19,5 @@
   ],
   "publishes": ["training_v1", "hire_v1"],
   "reads": { "identity": ["employee_v1"], "qms": ["document_v1"] },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/recruitemensyst", "commit": "dc89b252ea0eb7c2188b954efe9f69b9628c6953" }
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/recruitemensyst", "commit": "3d4d5d7c620bcf7bf5f580d15179d8181b279a92" }
 }

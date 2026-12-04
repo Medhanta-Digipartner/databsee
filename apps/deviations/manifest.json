@@ -2,20 +2,134 @@
   "product": "deviations",
   "database": "deviations",
   "permissions": [
-    {"code": "deviations.deviation.report", "label": "Report deviations and correct your own reports"},
-    {"code": "deviations.deviation.classify", "label": "Classify, assign the investigator, set and change target dates"},
-    {"code": "deviations.deviation.approve", "label": "Approve or reject planned deviations (e-signature)"},
-    {"code": "deviations.investigation.write", "label": "Investigate deviations assigned to you, attachments, fetch related data, AI suggestions"},
-    {"code": "deviations.qa.oversee", "label": "Act on any deviation's investigation, report, attachments or CAPA, not only your own"},
-    {"code": "deviations.deviation.close", "label": "Close and reopen deviations (e-signature)"},
-    {"code": "deviations.capa.raise", "label": "Raise CAPAs, correct them, change due dates"},
-    {"code": "deviations.capa.complete", "label": "Mark CAPAs you own as done"},
-    {"code": "deviations.capa.verify", "label": "Verify CAPAs and record effectiveness checks (e-signature)"},
-    {"code": "deviations.audit.read", "label": "Read the audit trail, run the integrity check"},
-    {"code": "deviations.settings.manage", "label": "Edit site settings, areas and deviation types"},
-    {"code": "deviations.report.cancel", "label": "Cancel a report as not a deviation (reason and e-signature)"}
+    {
+      "code": "deviations.deviation.report",
+      "label": "Report deviations and correct your own reports"
+    },
+    {
+      "code": "deviations.deviation.classify",
+      "label": "Classify, assign the investigator, set and change target dates"
+    },
+    {
+      "code": "deviations.deviation.approve",
+      "label": "Approve or reject planned deviations (e-signature)"
+    },
+    {
+      "code": "deviations.investigation.write",
+      "label": "Investigate deviations assigned to you, attachments, fetch related data, AI suggestions"
+    },
+    {
+      "code": "deviations.qa.oversee",
+      "label": "Act on any deviation's investigation, report, attachments or CAPA, not only your own"
+    },
+    {
+      "code": "deviations.deviation.close",
+      "label": "Close and reopen deviations (e-signature)"
+    },
+    {
+      "code": "deviations.capa.raise",
+      "label": "Raise CAPAs, correct them, change due dates"
+    },
+    {
+      "code": "deviations.capa.complete",
+      "label": "Mark CAPAs you own as done"
+    },
+    {
+      "code": "deviations.capa.verify",
+      "label": "Verify CAPAs and record effectiveness checks (e-signature)"
+    },
+    {
+      "code": "deviations.audit.read",
+      "label": "Read the audit trail, run the integrity check"
+    },
+    {
+      "code": "deviations.settings.manage",
+      "label": "Edit site settings, areas and deviation types"
+    },
+    {
+      "code": "deviations.report.cancel",
+      "label": "Cancel a report as not a deviation (reason and e-signature)"
+    }
   ],
-  "publishes": ["capa_v1", "deviation_v1"],
-  "reads": { "master_data": ["room_v1", "equipment_v1", "instrument_v1", "product_v1"], "identity": ["employee_v1"], "logbook": ["equipment_v1", "entry_v1", "calibration_v1", "logbook_sop_v1", "overdue_v1"], "truebatch": ["batch_fact_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_packing": ["packing_batch_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_injectables": ["batch_fact_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_injectables_packing": ["packing_batch_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_capsules": ["batch_fact_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_capsules_packing": ["packing_batch_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_liquids": ["batch_fact_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_liquids_packing": ["packing_batch_v1", "equipment_use_v1", "deviation_note_v1"], "truebatch_api": ["batch_fact_v1", "equipment_use_v1", "deviation_note_v1"], "lims": ["oos_v1"], "qms": ["capa_v1"], "ops": ["cpv_signal_v1"] },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/dev-mang-modu", "commit": "459c15583fb9158f234cf2ef24605a60b17e6544" }
+  "publishes": [
+    "capa_v1",
+    "deviation_v1"
+  ],
+  "reads": {
+    "master_data": [
+      "room_v1",
+      "equipment_v1",
+      "instrument_v1",
+      "product_v1"
+    ],
+    "identity": [
+      "employee_v1"
+    ],
+    "logbook": [
+      "equipment_v1",
+      "entry_v1",
+      "calibration_v1",
+      "logbook_sop_v1",
+      "overdue_v1"
+    ],
+    "truebatch": [
+      "batch_fact_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_packing": [
+      "packing_batch_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_injectables": [
+      "batch_fact_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_injectables_packing": [
+      "packing_batch_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_capsules": [
+      "batch_fact_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_capsules_packing": [
+      "packing_batch_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_liquids": [
+      "batch_fact_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_liquids_packing": [
+      "packing_batch_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "truebatch_api": [
+      "batch_fact_v1",
+      "equipment_use_v1",
+      "deviation_note_v1"
+    ],
+    "lims": [
+      "oos_v1",
+      "instrument_use_v1"
+    ],
+    "qms": [
+      "capa_v1"
+    ],
+    "ops": [
+      "cpv_signal_v1"
+    ]
+  },
+  "source": {
+    "repo": "https://github.com/Medhanta-Digipartner/dev-mang-modu",
+    "commit": "20c076b78da34bb9a6ed8b012e501f85f180b91f"
+  }
 }
