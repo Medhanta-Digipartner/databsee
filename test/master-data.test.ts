@@ -12,6 +12,8 @@ beforeAll(async () => {
   t = await coreApp();
   await makeEmployee(`mdedit${run}`, ['core.masterdata.edit']);
   editor = await signIn(t.app, `mdedit${run}`);
+  // D-178: an equipment type is picked from its list; the types these tests use are on it.
+  for (const name of ['Isolator', 'Tank']) await editor.call('POST', '/api/items', { kind: 'equipment_type', code: code(`T${name}`), name, reason: 'list' });
 });
 afterAll(async () => { await t.sql.end(); await t.md.end(); });
 
@@ -311,6 +313,81 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     expect((await editor.call('PATCH', `/api/items/${press}`, { fields: { equipmentClass: 'utility' }, reason: 'x' })).statusCode).toBe(400);
     await su`select platform.set_link('hello_app', array['equipment_v1', 'instrument_v1', 'room_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
+    await su.end();
+  });
+});
+
+describe('D-178 other products round 2: master data lists and messages', () => {
+  it('CO-5 a duplicate code names the code that clashes', async () => {
+    await add('material', code('RM699'), 'Lactose', { category: 'starting', unit: 'kg' });
+    const r = await editor.call('POST', '/api/items', { kind: 'material', code: code('RM699'), name: 'Lactose again', fields: { category: 'starting', unit: 'kg' }, reason: 'r' });
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error).toBe(`Code ${code('RM699')} is already used.`);
+  });
+
+  it('CO-1 a material category must be chosen (the screen starts on "Choose a category…")', async () => {
+    const r = await editor.call('POST', '/api/items', { kind: 'material', code: code('NOCAT'), name: 'x', fields: { unit: 'kg' }, reason: 'r' });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error).toContain('Choose a category.');
+  });
+
+  it('CO-4 a room\'s area and an equipment item\'s type are picked from master-data lists; views keep their shape', async () => {
+    const area = `Area ${run}`;
+    await add('area', code('AREA'), area);
+    const dup = await editor.call('POST', '/api/items', { kind: 'area', code: code('AREA2'), name: area, reason: 'r' });
+    expect(dup.statusCode).toBe(409);
+    expect(dup.json().error).toBe(`${area} is already on the list (code ${code('AREA')}).`);
+    // Not on the list: refused with words; on it: kept, and room_v1 reads it as before.
+    const typed = await editor.call('POST', '/api/items', { kind: 'room', code: code('RA1'), name: 'x', fields: { area: 'Somewhere typed' }, reason: 'r' });
+    expect(typed.statusCode).toBe(400);
+    expect(typed.json().error).toContain('Area "Somewhere typed" is not on the list');
+    const room = await add('room', code('RA2'), 'Picked room', { area });
+    const su = postgres({ database: 'master_data', onnotice: () => {}, max: 1 });
+    expect((await su`select area from report.room_v1 where code = ${code('RA2')}`)[0]!.area).toBe(area);
+    const typeOk = await editor.call('POST', '/api/items', { kind: 'equipment', code: code('EQT'), name: 'Mixer', fields: { type: 'Not a listed type' }, reason: 'r' });
+    expect(typeOk.json().error).toContain('Equipment type "Not a listed type" is not on the list');
+    const eq = await add('equipment', code('EQT2'), 'Filling tank', { type: 'Tank' });
+    expect((await su`select type from report.equipment_v1 where id = ${eq}`)[0]!.type).toBe('Tank');
+    // An area taken off the list stays on the rooms that have it: they can still be edited without choosing again.
+    const [a] = await su<{ id: string }[]>`select id from item where kind = 'area' and code = ${code('AREA')}`;
+    expect((await editor.call('PATCH', `/api/items/${a!.id}`, { active: false, reason: 'area closed' })).statusCode).toBe(200);
+    expect((await editor.call('PATCH', `/api/items/${room}`, { fields: { area, grade: 'D' }, reason: 'graded' })).statusCode).toBe(200);
+    expect((await editor.call('POST', '/api/items', { kind: 'room', code: code('RA3'), name: 'x', fields: { area }, reason: 'r' })).statusCode).toBe(400);
+    // Published views: the same columns as before (PL-08).
+    const cols = async (view: string) => (await su<{ column_name: string }[]>`select column_name from information_schema.columns
+      where table_schema = 'report' and table_name = ${view} order by ordinal_position`).map((c) => c.column_name);
+    expect((await cols('room_v1')).slice(0, 6)).toEqual(['id', 'code', 'name', 'version', 'active', 'area']);
+    expect((await cols('equipment_v1')).slice(0, 6)).toEqual(['id', 'code', 'name', 'version', 'active', 'type']);
+    await su.end();
+  });
+
+  it('CO-4 migration 0010 starts the lists from the areas and types already typed, codes made from the names', async () => {
+    const { readFileSync } = await import('node:fs');
+    const text = readFileSync('db/master_data/0010_area_equipment_type.sql', 'utf8');
+    const su = postgres({ database: 'master_data', onnotice: () => {}, max: 1 });
+    // Run the seeding part again in a transaction that is rolled back, on rooms and equipment with typed values.
+    await su.begin(async (tx) => {
+      await tx`set local role master_data_owner`;
+      const mk = async (kind: string, c: string, fields: object) => {
+        const [i] = await tx<{ id: string }[]>`insert into item (kind, code) values (${kind}, ${c}) returning id`;
+        await tx`insert into item_version (item_id, version, name, fields, active, changed_by, changed_by_name, reason)
+          values (${i!.id}, 1, 'x', ${tx.json(fields as never)}, true, '00000000-0000-0000-0000-000000000000', 'test', 'test')`;
+      };
+      await mk('room', code('MR1'), { area: `Sterile filling ${run}` });
+      await mk('room', code('MR2'), { area: `Sterile filling ${run}` });
+      await mk('equipment', code('ME1'), { type: `Vial washer/${run}` });
+      const seedPart = text.slice(text.indexOf('create temporary table seed_list'));
+      await tx.unsafe(seedPart.replace(/insert into item \(kind, code\) select kind, code from seed_list;/,
+        'insert into item (kind, code) select kind, code from seed_list where not exists (select from item i where i.kind = seed_list.kind and i.code = seed_list.code);')
+        .replace('join item i on i.kind = s.kind and i.code = s.code;', 'join item i on i.kind = s.kind and i.code = s.code where not exists (select from item_version v where v.item_id = i.id);'));
+      const got = await tx<{ kind: string; code: string; name: string }[]>`select kind, code, name from item_current
+        where kind in ('area', 'equipment_type') and name in (${`Sterile filling ${run}`}, ${`Vial washer/${run}`}) order by kind`;
+      expect(got).toEqual([
+        { kind: 'area', code: `STERILE-FILLING-${run}`.toUpperCase(), name: `Sterile filling ${run}` },
+        { kind: 'equipment_type', code: `VIAL-WASHER-${run}`.toUpperCase(), name: `Vial washer/${run}` },
+      ]);
+      throw new Error('rollback');
+    }).catch((e: Error) => { if (e.message !== 'rollback') throw e; });
     await su.end();
   });
 });

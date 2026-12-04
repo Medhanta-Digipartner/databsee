@@ -9,13 +9,13 @@ import type { Sql, TransactionSql } from 'postgres';
 import { z } from 'zod';
 import { POLICY } from './config.js';
 import type { SendMail } from './mail.js';
-import { hashPassword, MIN_PASSWORD_LENGTH, needsRehash, PASSWORD_HISTORY, passwordProblem, TEMP_PASSWORD_HOURS, temporaryPassword, verifyPassword } from './passwords.js';
-import { buildProvider, endSignOn, SIGN_ON_COOKIE, SIGN_ON_TTL_S, signOnAccount, signOnCookie, startSignOn, cookieSignature, type OidcSettings } from './oidc.js';
+import { COMMON_PASSWORDS, hashPassword, MIN_PASSWORD_LENGTH, needsRehash, PASSWORD_HISTORY, passwordProblem, TEMP_PASSWORD_HOURS, temporaryPassword, verifyPassword } from './passwords.js';
+import { ACCESS_TOKEN_TTL_S, buildProvider, endSignOn, SIGN_ON_COOKIE, SIGN_ON_TTL_S, signOnAccount, signOnCookie, startSignOn, cookieSignature, type OidcSettings } from './oidc.js';
 import { registerMasterData } from './master-data.js';
 import { productInfo } from '../products.js';
 import { loginFromName } from '../names.js';
 import { plantTime } from '../time.js';
-import { hashRecoveryCode, looksLikeRecoveryCode, matchTotp, newRecoveryCodes, newSecret, otpauthUri } from './mfa.js';
+import { hashRecoveryCode, looksLikeRecoveryCode, matchTotp, newRecoveryCodes, RECOVERY_CODES, newSecret, otpauthUri } from './mfa.js';
 import QRCode from 'qrcode';
 import { FailureLimiter, TOO_MANY } from './ratelimit.js';
 import { linkReport, readLink } from './links.js';
@@ -66,6 +66,33 @@ async function setPermissions(tx: TransactionSql, me: Me, employeeId: string, pr
       await tx`insert into permission_grant (employee_id, product, code, granted, by_id, by_name, reason)
         values (${employeeId}, ${product}, ${code}, ${on}, ${me.id}, ${me.fullName}, ${why})`;
   return { granted, revoked };
+}
+
+/** D-178 (CO-6): one rule as the admin reads it: what, the value in force, and how it is applied. */
+export interface Rule { group: string; rule: string; value: string; note?: string }
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** D-178 (CO-6): the sign-in and e-signature rules in force, made from the same constants and settings the checks use
+ *  (passwords.ts, config.ts POLICY, oidc.ts, mfa.ts), so the page cannot drift from what is enforced. */
+export function signInRules(mfaRequired: string[] = POLICY.mfaRequired): Rule[] {
+  return [
+    { group: 'Passwords', rule: 'Minimum length', value: plural(MIN_PASSWORD_LENGTH, 'character') },
+    { group: 'Passwords', rule: 'Common passwords', value: 'Refused', note: `A list of ${COMMON_PASSWORDS.toLocaleString('en-IN')} common passwords, also with digits or symbols added at the end.` },
+    { group: 'Passwords', rule: 'Login ID inside the password', value: 'Refused' },
+    { group: 'Passwords', rule: 'Reuse', value: `Not one of the last ${PASSWORD_HISTORY}`, note: 'The current password and the ones before it.' },
+    { group: 'Passwords', rule: 'Expiry', value: `Every ${plural(POLICY.passwordMaxAgeDays, 'day')}`, note: 'After that only the password change opens.' },
+    { group: 'Passwords', rule: 'Temporary password (new person or reset)', value: `Valid ${plural(TEMP_PASSWORD_HOURS, 'hour')}`, note: 'Must be changed at the first sign-in.' },
+    { group: 'Lockout', rule: 'Account locked after', value: plural(POLICY.maxFailedAttempts, 'failed attempt'), note: `Failures count within ${plural(POLICY.lockoutMinutes, 'minute')}; the security contact is emailed at once.` },
+    { group: 'Lockout', rule: 'Lock opens by itself after', value: plural(POLICY.lockoutMinutes, 'minute'), note: 'Or an administrator unlocks it.' },
+    { group: 'Lockout', rule: 'Failed sign-ins from one address', value: `${plural(POLICY.loginFailuresPerMinute, 'failure')} a minute`, note: 'Then that address waits.' },
+    { group: 'Sessions', rule: 'Signed out when idle', value: `After ${plural(POLICY.sessionIdleMinutes, 'minute')}` },
+    { group: 'Sessions', rule: 'Longest session', value: plural(POLICY.sessionMaxHours, 'hour'), note: 'However busy the person is.' },
+    { group: 'Sessions', rule: 'Single sign-on to the applications', value: plural(SIGN_ON_TTL_S / 3600, 'hour'), note: `An application re-checks the person every ${plural(ACCESS_TOKEN_TTL_S / 60, 'minute')}: a deactivated or locked person is out by then.` },
+    { group: 'Two-step sign-in', rule: 'Authenticator app code', value: mfaRequired.length === 0 ? 'Optional for everyone' : mfaRequired.includes('all') ? 'Required for everyone' : `Required for holders of ${mfaRequired.join(', ')}`, note: `${RECOVERY_CODES} single-use recovery codes.` },
+    { group: 'E-signatures', rule: 'Each signature', value: 'Password entered again', note: 'Only the person signed in can sign; the authenticator code is not asked at each signature.' },
+    { group: 'E-signatures', rule: 'Separate signing timeout', value: 'Not enforced', note: 'Every signature asks for the password, so none is needed.' },
+  ];
 }
 
 export class HttpError extends Error { constructor(readonly status: number, message: string) { super(message); } }
@@ -508,6 +535,13 @@ export function buildApp(deps: Deps) {
       if (r.state !== 'on') throw new HttpError(400, `The link to TIDE is ${r.state}: add the person typed by hand, without the hire.`);
       if (!r.rows.length) throw new HttpError(400, 'No such hire in TIDE.');
     }
+    // D-178 (CO-5): a clash names what clashes (logins are never reused, a hire becomes one person).
+    const [taken] = await sql<{ login: string }[]>`select login from employee where login = ${b.login}`;
+    if (taken) throw new HttpError(409, `Login ${b.login} is already used (logins are never reused).`);
+    if (b.hireRef) {
+      const [hired] = await sql<{ login: string }[]>`select login from employee where hire_ref = ${b.hireRef}`;
+      if (hired) throw new HttpError(409, `Hire ${b.hireRef} is already a person: login ${hired.login}.`);
+    }
     const temp = temporaryPassword();
     const hash = await hashPassword(temp);
     const id = await sql.begin(async (tx) => {
@@ -722,6 +756,12 @@ export function buildApp(deps: Deps) {
           : await sql`select login, kind, product, by_name, reason, at from credential_event order by id`;
     reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${what}"`);
     return csv(rows as unknown as Record<string, unknown>[]);
+  });
+
+  // ---- D-178 (CO-6): the sign-in and e-signature rules this server enforces, read only, from the values the checks use ----
+  app.get('/api/sign-in-rules', async (req) => {
+    need(req, PEOPLE);
+    return signInRules(required);
   });
 
   // ---- Access review report (PL-12, A11 11): who has which permission in which product, and which links are on ----

@@ -51,8 +51,14 @@ describe('core screens', () => {
     const temp = (await page.locator('.note code').textContent())!;
     expect(temp.length).toBeGreaterThan(8);
 
+    // CO-5: the People list shows 25 rows; the search finds the new person.
+    await page.locator('.card', { has: page.getByRole('heading', { name: 'People' }) }).getByLabel('Search').fill(`webuser${run}`);
     await page.getByRole('link', { name: `webuser${run}` }).click();
     const card = page.locator('.card', { has: page.getByRole('heading', { name: 'Permissions' }) });
+    // CO-3: products by name; a removed product is not offered.
+    await expect.poll(() => card.getByLabel('Product').locator('option').first().textContent()).toBe('Medhanta Platform (people, master data)');
+    const productNames = await card.getByLabel('Product').locator('option').allTextContents();
+    expect(productNames.join('|')).not.toMatch(/ebmr|Batchwright/);
     await card.getByLabel('Product').selectOption('core');
     await card.getByRole('checkbox', { name: /core\.masterdata\.view/ }).check();
     await card.getByLabel('Reason', { exact: true }).fill('needs to read master data');
@@ -99,20 +105,31 @@ describe('core screens', () => {
     await page.getByLabel('Code (never reused)').fill(`WR${run}`);
     await page.getByLabel('Name', { exact: true }).fill('Web room');
     await page.getByLabel('Grade').selectOption('D');
+    // CO-1: how the room is cleaned starts on "Choose…" and must be picked.
+    expect(await page.getByLabel('Room cleaning').inputValue()).toBe('');
+    await page.getByLabel('Room cleaning').selectOption('operation');
     await page.getByLabel('Reason').fill('initial load');
     await page.getByRole('button', { name: 'Add' }).click();
     await page.getByRole('link', { name: `WR${run}` }).waitFor();
 
-    await page.getByRole('link', { name: 'Equipment' }).click();
+    await page.getByRole('link', { name: 'Equipment', exact: true }).click();
     await page.getByLabel('Code (never reused)').fill(`WE${run}`);
     await page.getByLabel('Name', { exact: true }).fill('Web mixer');
+    expect(await page.getByLabel('Category').inputValue()).toBe('');
+    await page.getByLabel('Category').selectOption('process');
     await page.getByLabel('Make').fill('Acme');
     await page.getByLabel('Reason').fill('initial load');
     await page.getByRole('button', { name: 'Add' }).click();
     await page.getByRole('link', { name: `WE${run}` }).click();
 
     const linkForm = page.locator('form', { has: page.getByRole('button', { name: 'Link' }) });
+    // CO-1: no room is chosen for the person: the list starts on "Choose a room…" and Link waits for a choice.
+    await expect.poll(() => linkForm.getByLabel('Room').locator('option').count()).toBeGreaterThan(1);
+    expect(await linkForm.getByLabel('Room').inputValue()).toBe('');
+    expect(await linkForm.getByLabel('Room').locator('option').first().textContent()).toBe('Choose a room…');
+    expect(await linkForm.getByRole('button', { name: 'Link' }).isDisabled()).toBe(true);
     await linkForm.getByLabel('Room').selectOption({ label: `WR${run}: Web room` });
+    expect(await linkForm.getByRole('button', { name: 'Link' }).isDisabled()).toBe(false);
     await linkForm.getByLabel('Reason for the link').fill('installed');
     await linkForm.getByRole('button', { name: 'Link' }).click();
     await page.getByRole('listitem').filter({ hasText: `WR${run}` }).waitFor();
@@ -179,6 +196,7 @@ describe('core screens', () => {
     await signIn(`webview${run}`);
     await page.getByRole('heading', { name: 'Master data' }).waitFor();
     await page.getByRole('link', { name: 'Products' }).click();
+    await page.getByLabel('Search').fill(`WP${run}`);   // CO-5: the list shows 25 rows; search finds the item
     await page.getByRole('link', { name: `WP${run}` }).click();
     await page.getByRole('heading', { name: /Web tablets/ }).waitFor();
     const card = page.locator('.card', { has: page.locator('table.facts') });
@@ -190,5 +208,49 @@ describe('core screens', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/core-item-390.png` : 'dist/core-item-390.png', fullPage: true });
     await page.setViewportSize({ width: 1280, height: 900 });
+  });
+
+  it('D-178 CO-5 CO-6 People are searched and paged; the sign-in rules page shows what is enforced', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click().catch(() => {});
+    for (let i = 0; i < 26; i++) await makeEmployee(`pg${String(i).padStart(2, '0')}${run}`);
+    await signIn(`webadmin${run}`);
+    await page.getByRole('heading', { name: 'People' }).first().waitFor();
+    const people = page.locator('.card', { has: page.getByRole('heading', { name: 'People' }) });
+    await expect.poll(() => people.locator('tbody tr').count()).toBe(25);
+    expect(await people.getByRole('button', { name: 'Show more' }).count()).toBe(1);
+    await people.getByLabel('Search').fill(`pg25${run}`);
+    await expect.poll(() => people.locator('tbody tr').count()).toBe(1);
+    expect(await people.textContent()).toContain('Showing 1 of 1');
+    await page.getByRole('link', { name: 'Sign-in rules' }).click();
+    await page.getByRole('heading', { name: 'Sign-in and e-signature rules' }).waitFor();
+    const rules = page.locator('.card', { has: page.getByRole('heading', { name: 'Sign-in and e-signature rules' }) });
+    await expect.poll(() => rules.textContent()).toContain('Minimum length');
+    expect(await rules.textContent()).toContain('12 characters');
+    expect(await rules.textContent()).toContain('5 failed attempts');
+  });
+
+  it('D-178 CO-4 a room\'s area is picked from the Areas list, starting on "Choose an area…"', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click().catch(() => {});
+    await signIn(`webmd${run}`);
+    await page.getByRole('heading', { name: 'Master data' }).waitFor();
+    await page.getByRole('link', { name: 'Areas' }).click();
+    await page.getByLabel('Code (never reused)').fill(`WA${run}`);
+    await page.getByLabel('Name', { exact: true }).fill(`Web area ${run}`);
+    await page.getByLabel('Reason').fill('list');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('link', { name: `WA${run}` }).waitFor();
+    await page.getByRole('link', { name: 'Rooms' }).click();
+    const area = page.getByLabel('Area');
+    await expect.poll(() => area.locator('option').allTextContents()).toContain(`Web area ${run}`);
+    expect(await area.inputValue()).toBe('');
+    expect(await area.locator('option').first().textContent()).toBe('Choose an area…');
+    await page.getByLabel('Code (never reused)').fill(`WR2${run}`);
+    await page.getByLabel('Name', { exact: true }).fill('Web room 2');
+    await area.selectOption(`Web area ${run}`);
+    await page.getByLabel('Room cleaning').selectOption('operation');
+    await page.getByLabel('Reason').fill('initial load');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('link', { name: `WR2${run}` }).click();
+    expect(await page.getByLabel('Area').inputValue()).toBe(`Web area ${run}`);
   });
 });

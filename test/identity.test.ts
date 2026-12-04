@@ -233,3 +233,47 @@ describe('PL-06 audit trail of employees', () => {
     expect(res.body).toContain(`renamed${run},2,New Name`);
   });
 });
+
+describe('D-178 other products round 2: people', () => {
+  it('CO-5 adding a person with a login that exists says which login clashes', async () => {
+    const admin = await signIn(t.app, adminLogin);
+    const r = await admin.call('POST', '/api/employees', { login: adminLogin.toUpperCase(), fullName: 'Someone', identityVerifiedHow: 'card', reason: 'r' });
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error).toBe(`Login ${adminLogin} is already used (logins are never reused).`);
+  });
+
+  it('CO-6 the sign-in rules page shows the values the checks use, and only to people managers', async () => {
+    const { POLICY } = await import('../apps/core/server/config.js');
+    const pw = await import('../apps/core/server/passwords.js');
+    const { SIGN_ON_TTL_S, ACCESS_TOKEN_TTL_S } = await import('../apps/core/server/oidc.js');
+    const admin = await signIn(t.app, adminLogin);
+    const rules = (await admin.call('GET', '/api/sign-in-rules')).json() as { rule: string; value: string; note?: string }[];
+    const value = (rule: string) => rules.find((r) => r.rule === rule)?.value;
+    expect(value('Minimum length')).toBe(`${pw.MIN_PASSWORD_LENGTH} characters`);
+    expect(value('Reuse')).toBe(`Not one of the last ${pw.PASSWORD_HISTORY}`);
+    expect(value('Expiry')).toBe(`Every ${POLICY.passwordMaxAgeDays} days`);
+    expect(value('Temporary password (new person or reset)')).toBe(`Valid ${pw.TEMP_PASSWORD_HOURS} hours`);
+    expect(value('Account locked after')).toBe(`${POLICY.maxFailedAttempts} failed attempts`);
+    expect(value('Lock opens by itself after')).toBe(`${POLICY.lockoutMinutes} minutes`);
+    expect(value('Signed out when idle')).toBe(`After ${POLICY.sessionIdleMinutes} minutes`);
+    expect(value('Longest session')).toBe(`${POLICY.sessionMaxHours} hours`);
+    expect(value('Single sign-on to the applications')).toBe(`${SIGN_ON_TTL_S / 3600} hours`);
+    expect(rules.find((r) => r.rule === 'Single sign-on to the applications')?.note).toContain(`every ${ACCESS_TOKEN_TTL_S / 60} minutes`);
+    expect(value('Each signature')).toBe('Password entered again');
+    expect(value('Separate signing timeout')).toBe('Not enforced');
+    // And the checks really use them: a password one shorter than the minimum is refused, the minimum is not.
+    expect(pw.passwordProblem('q'.repeat(pw.MIN_PASSWORD_LENGTH - 1) , 'nobody')).toContain(`${pw.MIN_PASSWORD_LENGTH} characters`);
+    expect(pw.passwordProblem('qzx7'.repeat(pw.MIN_PASSWORD_LENGTH), 'nobody')).toBeNull();
+    await makeEmployee(`norules${run}`, ['core.masterdata.view']);
+    expect((await (await signIn(t.app, `norules${run}`)).call('GET', '/api/sign-in-rules')).statusCode).toBe(403);
+  });
+
+  it('CO-3 the Permissions card names products and leaves out a removed one (Batchwright, "ebmr")', async () => {
+    const { onPlatform, permissionProductName } = await import('../apps/core/products.js');
+    expect(onPlatform('ebmr')).toBe(false);
+    expect(onPlatform('core')).toBe(true);
+    expect(onPlatform('truebatch_capsules_packing')).toBe(true);
+    expect(permissionProductName('truebatch_capsules_packing')).toBe('TrueBatch Capsules Packing');
+    expect(permissionProductName('historian')).toBe('Medhanta Historian');
+  });
+});

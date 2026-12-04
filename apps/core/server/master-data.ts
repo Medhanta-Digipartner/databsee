@@ -1,7 +1,7 @@
 // Master data API (slice A4): items with insert-only versions and reasons (PL-06), links between items, history
 // and CSV export. Read: core.masterdata.view or core.masterdata.edit; write: core.masterdata.edit (PL-01).
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { Sql } from 'postgres';
+import type { Sql, TransactionSql } from 'postgres';
 import { z } from 'zod';
 import { csv, HttpError } from './app.js';
 
@@ -54,7 +54,7 @@ export const FIELDS = {
     cleanHoldHours: hours, dirtyHoldHours: hours, pmFrequencyDays: days, requalificationFrequencyMonths: months }).strict()
     .refine((f) => f.cleaningBasis !== 'frequency' || f.cleaningFrequencyHours !== undefined, { message: 'A frequency-based room needs its cleaning frequency (hours).' })
     .refine((f) => f.cleaningFrequencyHours === undefined || f.cleaningBasis === 'frequency', { message: 'Only a frequency-based room has a cleaning frequency.' }),
-  material: z.object({ category: z.enum(['starting', 'packaging', 'intermediate', 'other']), unit: z.string().trim().min(1, 'Unit is required.').max(20) }).strict(),
+  material: z.object({ category: z.enum(['starting', 'packaging', 'intermediate', 'other'], { error: 'Choose a category.' }), unit: z.string().trim().min(1, 'Unit is required.').max(20) }).strict(),
   supplier: z.object({ address: text }).strict(),
   // D-64 (owner, 2026-11-17): a bulk product (made in TrueBatch Tablets, e.g. tablets) or a pack (finished pack, made in
   // TrueBatch Tablets Packing, e.g. blister 10 x 10), so the designers offer only the right ones. Empty means not set.
@@ -67,6 +67,14 @@ export const FIELDS = {
       .min(1, 'Shelf life must be 1 to 120 months.').max(120, 'Shelf life must be 1 to 120 months.').optional(),
     expiryRule: z.enum(EXPIRY_RULES, { error: 'Expiry rule must be month before, same month or empty.' }).optional(),
     kind: z.enum(['bulk', 'pack'], { error: 'Product type must be bulk, pack or empty.' }).optional() }).strict(),
+  // D-178 (CO-4): the lists a room's area and an equipment item's type are picked from; the name is the value.
+  area: z.object({}).strict(),
+  equipment_type: z.object({}).strict(),
+};
+/** D-178: the fields picked from a list kept in master data: kind -> [field, list kind, words]. */
+export const PICKED: Partial<Record<keyof typeof FIELDS, [string, 'area' | 'equipment_type', string]>> = {
+  room: ['area', 'area', 'Area'],
+  equipment: ['type', 'equipment_type', 'Equipment type'],
 };
 export type Kind = keyof typeof FIELDS;
 const kind = z.enum(Object.keys(FIELDS) as [Kind, ...Kind[]]);
@@ -82,6 +90,17 @@ const reason = z.string().trim().min(1, 'A reason is required.');
 const READ = ['core.masterdata.view', 'core.masterdata.edit'];
 const WRITE = ['core.masterdata.edit'];
 
+/** D-178 (CO-4): an area or equipment type must be on its list (active), unless the item keeps the value it had. */
+async function checkPicked(tx: Sql | TransactionSql, kind: Kind, fields: Record<string, unknown>, before: Record<string, unknown> = {}) {
+  const picked = PICKED[kind];
+  if (!picked) return;
+  const [field, list, words] = picked;
+  const value = fields[field];
+  if (value === undefined || value === '' || value === before[field]) return;
+  const [on] = await tx`select 1 from item_current where kind = ${list} and name = ${String(value)} and active`;
+  if (!on) throw new HttpError(400, `${words} "${String(value)}" is not on the list: add it under Master data, ${list === 'area' ? 'Areas' : 'Equipment types'}, first.`);
+}
+
 export function registerMasterData(app: FastifyInstance, md: Sql, need: Need) {
   app.get('/api/items', async (req) => {
     need(req, READ);
@@ -95,6 +114,14 @@ export function registerMasterData(app: FastifyInstance, md: Sql, need: Need) {
     const b = z.object({ kind, code: z.string().trim(), name: z.string().trim().min(1, 'Name is required.'), fields: z.record(z.string(), z.unknown()).default({}), reason }).parse(req.body);
     const fields = FIELDS[b.kind].parse(b.fields);
     return md.begin(async (tx) => {
+      // D-178 (CO-5): a clash names what clashes.
+      const [used] = await tx`select 1 from item where kind = ${b.kind} and code = ${b.code}`;
+      if (used) throw new HttpError(409, `Code ${b.code} is already used.`);
+      if (b.kind === 'area' || b.kind === 'equipment_type') {   // a list holds each name once
+        const [same] = await tx<{ code: string }[]>`select code from item_current where kind = ${b.kind} and name = ${b.name} and active`;
+        if (same) throw new HttpError(409, `${b.name} is already on the list (code ${same.code}).`);
+      }
+      await checkPicked(tx, b.kind, fields);
       const [i] = await tx<{ id: string }[]>`insert into item (kind, code) values (${b.kind}, ${b.code}) returning id`;
       await tx`insert into item_version (item_id, version, name, fields, active, changed_by, changed_by_name, reason)
         values (${i!.id}, 1, ${b.name}, ${md.json(fields)}, true, ${me.id}, ${me.fullName}, ${b.reason})`;
@@ -111,6 +138,7 @@ export function registerMasterData(app: FastifyInstance, md: Sql, need: Need) {
         select kind, name, fields, active, version from item_current where id = ${id}`;
       if (!cur) throw new HttpError(404, 'No such item.');
       const fields = b.fields ? FIELDS[cur.kind].parse(b.fields) : cur.fields;
+      if (b.fields) await checkPicked(tx, cur.kind, fields as Record<string, unknown>, cur.fields as Record<string, unknown>);
       await tx`insert into item_version (item_id, version, name, fields, active, changed_by, changed_by_name, reason)
         values (${id}, ${cur.version + 1}, ${b.name ?? cur.name}, ${md.json(fields as never)}, ${b.active ?? cur.active}, ${me.id}, ${me.fullName}, ${b.reason})`;
     });

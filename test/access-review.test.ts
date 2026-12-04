@@ -31,6 +31,26 @@ describe('PL-12 access review report', () => {
     expect((await core.app.inject({ url: '/api/access-review' })).statusCode).toBe(401);
   });
 
+  it('CO-2 the report reads each last sign-in through an index (it read the whole sign-in log once per permission: 6.6 s)', async () => {
+    const su = superuser();
+    const [e] = await su<{ id: string }[]>`select id from employee where login = ${`kept${run}`}`;
+    // Many sign-in events (as on a site after months), then the lookup the report makes for each permission.
+    await su`insert into credential_event (employee_id, login, kind, product, at)
+      select ${e!.id}, ${`kept${run}`}, (array['signon_ok', 'signon_failed'])[1 + g % 2], (array['core', 'logbook', 'mms'])[1 + g % 3], now() - make_interval(mins => g)
+      from generate_series(1, 20000) g`;
+    await su`analyze credential_event`;
+    const plan = (await su.unsafe(`explain select max(c.at) from credential_event c where c.employee_id = '${e!.id}' and c.kind = 'signon_ok' and c.product = 'core'`))
+      .map((r) => Object.values(r)[0]).join('\n');
+    expect(plan).toContain('credential_event_signon');
+    await su.end();
+    const admin = await signIn(core.app, `rev${run}`);
+    const t0 = Date.now();
+    const r = await admin.call('GET', '/api/access-review');
+    expect(r.statusCode).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(r.body).toMatch(new RegExp(`<td>kept${run}</td>(<td>[^<]*</td>){3}<td>core.masterdata.view</td>(<td>[^<]*</td>){3}<td>[0-9]`));   // its last sign-in
+  });
+
   it('PL-12 core can read the link state but not change it', async () => {
     await expect(core.sql`delete from link_state`).rejects.toMatchObject({ code: '42501' });
     await expect(core.sql`select count(*) from link_state`).resolves.toBeTruthy();

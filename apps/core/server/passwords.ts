@@ -48,6 +48,8 @@ export const MIN_PASSWORD_LENGTH = 12;
 
 // The 10,000 most common passwords (lower case), shipped as a file.
 const COMMON = new Set(readFileSync(fileURLToPath(new URL('./common-passwords.txt', import.meta.url)), 'utf8').split('\n').filter(Boolean));
+/** How many common passwords are refused (shown on the sign-in rules page). */
+export const COMMON_PASSWORDS = COMMON.size;
 
 /** Common if the password, or the password without trailing digits and symbols, is on the list (Password1234! -> password). */
 export function isCommonPassword(password: string): boolean {

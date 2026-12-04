@@ -125,6 +125,37 @@ people:
 # Master data, by kind: code -> name and the kind's own fields (checked as the core screen checks them).
 # in: room (located_in), from: suppliers (supplied_by), uses: materials (product uses). retire: <reason> = inactive.
 items:
+  # D-178: the lists a room's area and an equipment item's type are picked from (code made from the name, as migration
+  # master_data/0010 makes it on an installation that had them typed).
+  area:
+    COATING: {name: Coating}
+    COMPRESSION: {name: Compression}
+    DISPENSING: {name: Dispensing}
+    GRANULATION: {name: Granulation}
+    PACKING: {name: Packing}
+    QC: {name: QC}
+    UTILITIES: {name: Utilities}
+    WAREHOUSE: {name: Warehouse}
+  equipment_type:
+    AHU: {name: AHU}
+    BLENDER: {name: Blender}
+    BLISTER-PACKER: {name: Blister packer}
+    CARTONER: {name: Cartoner}
+    CHECK-WEIGHER: {name: Check weigher}
+    COATER: {name: Coater}
+    COMPRESSOR: {name: Compressor}
+    DEDUSTER: {name: Deduster}
+    DISPENSING-BOOTH: {name: Dispensing booth}
+    DRYER: {name: Dryer}
+    GRANULATOR: {name: Granulator}
+    MILL: {name: Mill}
+    ROLLER-COMPACTOR: {name: Roller compactor}
+    SIFTER: {name: Sifter}
+    STABILITY-CHAMBER: {name: Stability chamber}
+    STRIP-PACKER: {name: Strip packer}
+    TABLET-PRESS: {name: Tablet press}
+    VESSEL: {name: Vessel}
+    WATER-SYSTEM: {name: Water system}
   room:
     RM-101: {name: Dispensing booth, cleaningBasis: operation, cleanHoldHours: 72, dirtyHoldHours: 24, requalificationFrequencyMonths: 12, area: Dispensing, grade: D}
     RM-102: {name: Sampling booth, cleaningBasis: operation, cleanHoldHours: 72, dirtyHoldHours: 24, requalificationFrequencyMonths: 12, area: Warehouse, grade: D}

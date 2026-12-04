@@ -34,3 +34,10 @@ export const CORE_READS: Record<string, string[]> = { recruitment: ['hire_v1', '
 /** A database's name as people see it. */
 export const databaseName = (db: string): string =>
   db === 'master_data' ? 'Master data' : db === 'identity' ? 'People (core)' : productInfo(db).name;
+
+/** D-178 (CO-3): a product on the platform now: core itself or one in PRODUCTS. A removed product (Batchwright,
+ *  "ebmr", D-72) keeps its dormant codes and grants in the register but is not offered on the screens. */
+export const onPlatform = (p: string): boolean => p === 'core' || p in PRODUCTS;
+
+/** A product's name on the Permissions card: core's own permissions are the platform's. */
+export const permissionProductName = (p: string): string => (p === 'core' ? 'Medhanta Platform (people, master data)' : productInfo(p).name);

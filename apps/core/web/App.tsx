@@ -1,9 +1,9 @@
 // Core screens (slice A2b): sign in, change password, people, one person (details, permissions, history), alerts.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from './api.js';
-import { form, Link, useAction, when } from './ui.js';
+import { form, Link, useAction, usePaged, when } from './ui.js';
 import { MasterData } from './MasterData.js';
-import { productInfo } from '../products.js';
+import { onPlatform, permissionProductName, productInfo } from '../products.js';
 import { plantDate } from '../time.js';
 import { loginFromName } from '../names.js';
 
@@ -44,6 +44,7 @@ export function App() {
       {page.name === 'person' && people && <PersonPage id={page.id} me={me} back={() => setPage({ name: 'people' })} />}
       {name === 'master-data' && md && <MasterData canEdit={can(me, 'core.masterdata.edit')} />}
       {name === 'links' && people && <Links />}
+      {name === 'rules' && people && <SignInRules />}
       {name === 'account' && <Account me={me} onChange={load} />}
     </Shell>
   );
@@ -51,7 +52,7 @@ export function App() {
 
 const can = (me: Me, ...codes: string[]) => codes.some((c) => me.permissions.includes(c));
 
-type Page = { name: 'home' } | { name: 'apps' } | { name: 'people' } | { name: 'person'; id: string } | { name: 'master-data' } | { name: 'links' } | { name: 'account' };
+type Page = { name: 'home' } | { name: 'apps' } | { name: 'people' } | { name: 'person'; id: string } | { name: 'master-data' } | { name: 'links' } | { name: 'rules' } | { name: 'account' };
 
 function Shell({ me, children, onSignOut, go, current, hasApps }: { me: Me; children: ReactNode; onSignOut: () => void; go: (p: Page) => void; current: string; hasApps: boolean }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -68,6 +69,7 @@ function Shell({ me, children, onSignOut, go, current, hasApps }: { me: Me; chil
           {!me.mustChange && can(me, 'core.people.manage') && <Tab on={current === 'people' || current === 'person'} onClick={() => go({ name: 'people' })}>People</Tab>}
           {!me.mustChange && can(me, 'core.masterdata.view', 'core.masterdata.edit') && <Tab on={current === 'master-data'} onClick={() => go({ name: 'master-data' })}>Master data</Tab>}
           {!me.mustChange && can(me, 'core.people.manage') && <Tab on={current === 'links'} onClick={() => go({ name: 'links' })}>Links</Tab>}
+          {!me.mustChange && can(me, 'core.people.manage') && <Tab on={current === 'rules'} onClick={() => go({ name: 'rules' })}>Sign-in rules</Tab>}
         </nav>
         <span className="who">{!me.mustChange && <button className="plain" onClick={() => go({ name: 'account' })}>{me.fullName}</button>}{me.mustChange && me.fullName}
           <button className="plain" onClick={() => api('POST', '/api/logout').finally(onSignOut)}>Sign out</button></span>
@@ -258,14 +260,16 @@ function People({ open }: { open: (id: string) => void }) {
     await api<{ state: LinkState; hires: Hire[] }>('GET', '/api/hires').then(setHires, () => setHires({ state: 'down', hires: [] }));
   }, []);
   useEffect(() => { void load(); }, [load]);
+  const page = usePaged(people, (p) => `${p.login} ${p.fullName} ${p.email ?? ''} ${!p.active ? 'inactive' : p.lockedAt ? 'locked' : 'active'}`);
   return (
     <>
       <div className="card">
         <h2>People</h2>
+        {page.search}
         <table>
           <thead><tr><th>Login</th><th>Name</th><th>Email</th><th>Status</th><th>Two-step</th></tr></thead>
           <tbody>
-            {people.map((p) => (
+            {page.shown.map((p) => (
               <tr key={p.id}>
                 <td><Link onClick={() => open(p.id)}>{p.login}</Link></td>
                 <td>{p.fullName}</td>
@@ -276,6 +280,7 @@ function People({ open }: { open: (id: string) => void }) {
             ))}
           </tbody>
         </table>
+        {page.more}
         <p className="muted">
           Audit trail exports: <a href="/api/export/employee-history.csv">people history</a> ·{' '}
           <a href="/api/export/grant-history.csv">permission history</a> · <a href="/api/export/credential-events.csv">sign-on events</a> ·{' '}
@@ -436,7 +441,9 @@ function Permissions({ id, me, onChange }: { id: string; me: Me; onChange: () =>
     void api<Person[]>('GET', '/api/employees').then(setPeople);
   }, [load]);
   useEffect(() => { setTicked(new Set(grants.filter((g) => g.product === product).map((g) => g.code))); }, [grants, product]);
-  const products = [...new Set(catalogue.map((p) => p.product))];
+  // CO-3: products by name; a product no longer on the platform (Batchwright, "ebmr") is not offered.
+  const products = [...new Set(catalogue.map((p) => p.product))].filter(onPlatform)
+    .sort((x, y) => (x === 'core' ? -1 : y === 'core' ? 1 : permissionProductName(x).localeCompare(permissionProductName(y))));
   const save = (path: string, body: object) => void a.run(async () => {
     await api(path.endsWith('copy') ? 'POST' : 'PUT', path, { product, reason, ...body });
     setReason('');
@@ -448,7 +455,7 @@ function Permissions({ id, me, onChange }: { id: string; me: Me; onChange: () =>
       <h3>Permissions</h3>
       {own && <p className="muted">You can't change your own permissions; ask another administrator.</p>}
       <label>Product<select value={product} onChange={(e) => setProduct(e.target.value)}>
-        {products.map((p) => <option key={p}>{p}</option>)}
+        {products.map((p) => <option key={p} value={p}>{permissionProductName(p)}</option>)}
       </select></label>
       {catalogue.filter((p) => p.product === product).map((p) => {
         const g = grants.find((x) => x.code === p.code);
@@ -538,6 +545,33 @@ function Links() {
           ))}</tbody>
         </table>
       )}
+    </div>
+  );
+}
+
+/** D-178 (CO-6): the sign-in and e-signature rules this server enforces, read only (from the values the checks use). */
+interface Rule { group: string; rule: string; value: string; note?: string }
+function SignInRules() {
+  const [rules, setRules] = useState<Rule[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => { api<Rule[]>('GET', '/api/sign-in-rules').then(setRules, (e: Error) => setError(e.message)); }, []);
+  const groups = [...new Set((rules ?? []).map((r) => r.group))];
+  return (
+    <div className="card">
+      <h2>Sign-in and e-signature rules</h2>
+      <p className="muted">What this installation enforces now, read from the checks themselves. Read only: the values come
+        with the release and the customer config (control panel).</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {groups.map((g) => (
+        <section key={g}>
+          <h3>{g}</h3>
+          <table className="facts"><tbody>
+            {rules!.filter((r) => r.group === g).map((r) => (
+              <tr key={r.rule}><th>{r.rule}</th><td>{r.value}{r.note && <span className="muted"> · {r.note}</span>}</td></tr>
+            ))}
+          </tbody></table>
+        </section>
+      ))}
     </div>
   );
 }

@@ -92,7 +92,7 @@ export function buildProvider(sql: Sql, s: OidcSettings) {
     claims: { openid: ['sub'], profile: ['name', 'preferred_username'], permissions: ['permissions'] },
     pkce: { required: () => true },
     features: { devInteractions: { enabled: false }, revocation: { enabled: true }, rpInitiatedLogout: { enabled: true, logoutSource: providerViews.logoutSource, postLogoutSuccessSource: providerViews.postLogoutSuccessSource }, backchannelLogout: { enabled: true } },
-    ttl: { AccessToken: 300, IdToken: 300, AuthorizationCode: 60, Interaction: 600, Session: SIGN_ON_TTL_S, Grant: 8 * 3600, RefreshToken: 8 * 3600 },
+    ttl: { AccessToken: ACCESS_TOKEN_TTL_S, IdToken: ACCESS_TOKEN_TTL_S, AuthorizationCode: 60, Interaction: 600, Session: SIGN_ON_TTL_S, Grant: 8 * 3600, RefreshToken: 8 * 3600 },
     rotateRefreshToken: true,
     issueRefreshToken: async (_ctx, client) => client.grantTypeAllowed('refresh_token'),
     interactions: { url: (_ctx, interaction) => `/interaction/${interaction.uid}` },
@@ -121,6 +121,8 @@ export function buildProvider(sql: Sql, s: OidcSettings) {
 // the single sign-on, its sign-out ends it, and the products are told at once (back-channel logout).
 export const SIGN_ON_COOKIE = '_session';
 export const SIGN_ON_TTL_S = 8 * 3600;
+/** How long a product's access token lives: a deactivated or locked person can use an application at most this long. */
+export const ACCESS_TOKEN_TTL_S = 300;
 
 /** The signature the provider's cookie library gives a signed cookie: HMAC-SHA1 of "name=value", URL-safe base64. */
 export function cookieSignature(key: string, name: string, value: string): string {

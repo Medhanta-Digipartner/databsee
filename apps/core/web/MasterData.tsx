@@ -1,17 +1,19 @@
 // Master-data screen (slice A4): one list per kind, add, and one item with its versions, links and history.
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
-import { form, Link, useAction, when } from './ui.js';
+import { form, Link, useAction, usePaged, when } from './ui.js';
 
-type Kind = 'equipment' | 'instrument' | 'room' | 'material' | 'supplier' | 'product';
+type Kind = 'equipment' | 'instrument' | 'room' | 'material' | 'supplier' | 'product' | 'area' | 'equipment_type';
 interface Item { id: string; kind: Kind; code: string; name: string; fields: Record<string, unknown>; active: boolean; version: number; changedAt: string; changedBy: string }
 
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'equipment', label: 'Equipment' }, { kind: 'instrument', label: 'Instruments' }, { kind: 'room', label: 'Rooms' },
   { kind: 'material', label: 'Materials' }, { kind: 'supplier', label: 'Suppliers' }, { kind: 'product', label: 'Products' },
+  // D-178 (CO-4): the lists a room's area and an equipment item's type are picked from.
+  { kind: 'area', label: 'Areas' }, { kind: 'equipment_type', label: 'Equipment types' },
 ];
 
-type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'decimal' | 'wunit';
+type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'decimal' | 'wunit' | 'pick';
 /** D-24: maintenance, cleaning and requalification parameters (empty = not applicable). */
 const CARE: [string, string, Input][] = [
   ['cleanHoldHours', 'Clean hold (hours)', 'number'], ['dirtyHoldHours', 'Dirty hold (hours)', 'number'],
@@ -20,7 +22,7 @@ const CARE: [string, string, Input][] = [
 ];
 /** Each kind's own fields: [name, label, input]. */
 const FIELDS: Record<Kind, [string, string, Input][]> = {
-  equipment: [['equipmentClass', 'Category', 'eqclass'], ['type', 'Type', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ...CARE,
+  equipment: [['equipmentClass', 'Category', 'eqclass'], ['type', 'Type', 'pick'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ...CARE,
     // D-38: isolators and RABS, from their qualification.
     ['decontaminationValidDays', 'Decontamination (VHP) valid for (days, isolators and RABS)', 'number'], ['gloveTestEveryDays', 'Glove test every (days, isolators and RABS)', 'number'],
     // D-69: from its qualification.
@@ -28,7 +30,7 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
   instrument: [['type', 'Type', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ['needsCalibration', 'Needs calibration', 'check'], ...CARE,
     // D-166: a balance's figures (shown only when the type names a balance), in one weight unit.
     ['weightUnit', 'Weight unit', 'wunit'], ['readability', 'Readability', 'decimal'], ['capacity', 'Capacity', 'decimal'], ['minWeight', 'Minimum weight', 'decimal']],
-  room: [['area', 'Area', 'text'], ['grade', 'Grade', 'grade'], ['cleaningBasis', 'Room cleaning', 'basis'], ['cleaningFrequencyHours', 'Cleaning every (hours, frequency-based rooms)', 'number'],
+  room: [['area', 'Area', 'pick'], ['grade', 'Grade', 'grade'], ['cleaningBasis', 'Room cleaning', 'basis'], ['cleaningFrequencyHours', 'Cleaning every (hours, frequency-based rooms)', 'number'],
     ...CARE.filter(([n]) => n !== 'calibrationFrequencyDays')],
   material: [['category', 'Category', 'category'], ['unit', 'Unit', 'text']],
   supplier: [['address', 'Address', 'text']],
@@ -36,7 +38,11 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
     ['antibiotic', 'Antibiotic (needs product-changeover cleaning)', 'check'],
     // D-125: the approved shelf life of this row (bulk or pack); TrueBatch packing reads it.
     ['shelfLifeMonths', 'Shelf life (months)', 'number'], ['expiryRule', 'Expiry', 'expiry']],
+  area: [],
+  equipment_type: [],
 };
+/** D-178 (CO-4): a 'pick' field takes its choices from these master-data lists (the name is the value). */
+const PICK_FROM: Record<string, [Kind, string]> = { area: ['area', 'Choose an area…'], type: ['equipment_type', 'Choose a type…'] };
 
 /** D-166: the fields only a balance has; an instrument is a balance when its type names it (Balance, Platform balance, ...). */
 const BALANCE_ONLY = new Set(['weightUnit', 'readability', 'capacity', 'minWeight']);
@@ -52,7 +58,7 @@ const BASIS: Record<string, string> = { operation: 'Operation-based', frequency:
 const EXPIRY_RULE: Record<string, string> = { 'month before': 'Month of manufacture + shelf life − 1', 'same month': 'Month of manufacture + shelf life' };
 
 /** A kind in words, as a field label ("Material", not "material"). */
-const KIND_WORD: Record<Kind, string> = { equipment: 'Equipment', instrument: 'Instrument', room: 'Room', material: 'Material', supplier: 'Supplier', product: 'Product' };
+const KIND_WORD: Record<Kind, string> = { equipment: 'Equipment', instrument: 'Instrument', room: 'Room', material: 'Material', supplier: 'Supplier', product: 'Product', area: 'Area', equipment_type: 'Equipment type' };
 /** A link type in words for the history ("uses", "located in"). */
 const LINK_WORD: Record<string, string> = { located_in: 'is located in', supplied_by: 'is supplied by', uses: 'uses' };
 
@@ -94,6 +100,15 @@ function fieldsFrom(kind: Kind, f: Record<string, string>) {
 function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string, unknown> }) {
   // D-166: the balance figures show while the type names a balance.
   const [type, setType] = useState(String(values.type ?? ''));
+  // D-178: the lists this kind's 'pick' fields choose from (active entries; a retired one the item still holds stays shown).
+  const [lists, setLists] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    for (const [name, , input] of FIELDS[kind]) {
+      if (input !== 'pick') continue;
+      void api<Item[]>('GET', `/api/items?kind=${PICK_FROM[name]![0]}`).then((x) => setLists((l) => ({ ...l, [name]: x.filter((i) => i.active).map((i) => i.name).sort((a, b) => a.localeCompare(b)) })));
+    }
+  }, [kind]);
+  const choices = (name: string) => { const l = lists[name] ?? []; const v = String(values[name] ?? ''); return v && !l.includes(v) ? [v, ...l] : l; };
   return (
     <>
       {FIELDS[kind].filter(([name]) => shown(kind, name, type)).map(([name, label, input]) =>
@@ -103,8 +118,14 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
           <label key={name}>{label}<input name={name} type="number" min={1} step={1} inputMode="numeric" defaultValue={values[name] === undefined ? '' : String(values[name])} /></label>
         ) : input === 'decimal' ? (
           <label key={name}>{label}<input name={name} type="number" min={0} step="any" inputMode="decimal" defaultValue={values[name] === undefined ? '' : String(values[name])} /></label>
+        ) : input === 'pick' ? (
+          // key: the saved value shows once its list has loaded.
+          <label key={`${name}-${choices(name).length}`}>{label}<select name={name} defaultValue={String(values[name] ?? '')} onChange={name === 'type' ? (e) => setType(e.target.value) : undefined}>
+            <option value="">{PICK_FROM[name]![1]}</option>{choices(name).map((v) => <option key={v} value={v}>{v}</option>)}
+          </select></label>
         ) : input === 'wunit' ? (
-          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? 'g')}><option value="g">g</option><option value="kg">kg</option></select></label>
+          // CO-1: no unit is chosen for the person; empty until picked (a figure without a unit is refused).
+          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}><option value="">Choose a unit…</option><option value="g">g</option><option value="kg">kg</option></select></label>
         ) : input === 'grade' ? (
           <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}>
             <option value="">None</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="CNC">CNC (controlled not classified)</option>
@@ -118,16 +139,19 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
             <option value="">Not set</option>{Object.entries(EXPIRY_RULE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select></label>
         ) : input === 'basis' ? (
-          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? 'operation')}>
-            <option value="operation">Operation-based (cleaned after use: dirty hold, clean hold)</option><option value="frequency">Frequency-based (cleaned on a schedule)</option>
+          // CO-1: chosen by the person, never preselected.
+          <label key={name}>{label}<select name={name} required defaultValue={String(values[name] ?? '')}>
+            <option value="">Choose how the room is cleaned…</option><option value="operation">Operation-based (cleaned after use: dirty hold, clean hold)</option><option value="frequency">Frequency-based (cleaned on a schedule)</option>
           </select></label>
         ) : input === 'eqclass' ? (
-          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? 'process')}>
-            <option value="process">Process equipment</option><option value="engineering_system">Engineering system (utility: HVAC, water, steam, gases, power…)</option>
+          // CO-1: chosen by the person, never preselected.
+          <label key={name}>{label}<select name={name} required defaultValue={String(values[name] ?? '')}>
+            <option value="">Choose a category…</option><option value="process">Process equipment</option><option value="engineering_system">Engineering system (utility: HVAC, water, steam, gases, power…)</option>
           </select></label>
         ) : input === 'category' ? (
-          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? 'starting')}>
-            <option value="starting">Starting material</option><option value="packaging">Packaging material</option><option value="intermediate">Intermediate</option><option value="other">Other</option>
+          // CO-1: a required choice starts empty, never on the first option.
+          <label key={name}>{label}<select name={name} required defaultValue={String(values[name] ?? '')}>
+            <option value="">Choose a category…</option><option value="starting">Starting material</option><option value="packaging">Packaging material</option><option value="intermediate">Intermediate</option><option value="other">Other</option>
           </select></label>
         ) : (
           <label key={name}>{label}<input name={name} defaultValue={String(values[name] ?? '')} onChange={name === 'type' ? (e) => setType(e.target.value) : undefined} /></label>
@@ -146,7 +170,7 @@ export function MasterData({ canEdit }: { canEdit: boolean }) {
       <div className="card">
         <h2>Master data</h2>
         <p className="row">{KINDS.map((k) => (k.kind === kind ? <strong key={k.kind}>{k.label}</strong> : <Link key={k.kind} onClick={() => setKind(k.kind)}>{k.label}</Link>))}</p>
-        <ItemList kind={kind} open={setOpen} canEdit={canEdit} />
+        <ItemList key={kind} kind={kind} open={setOpen} canEdit={canEdit} />
       </div>
     </>
   );
@@ -159,12 +183,14 @@ function ItemList({ kind, open, canEdit }: { kind: Kind; open: (id: string) => v
   const a = useAction();
   const load = useCallback(() => api<Item[]>('GET', `/api/items?kind=${kind}`).then(setItems), [kind]);
   useEffect(() => { void load(); }, [load]);
+  const page = usePaged(items, (i) => `${i.code} ${i.name} ${Object.values(i.fields).join(' ')} ${i.active ? 'active' : 'retired'}`);
   return (
     <>
+      {page.search}
       <table>
         <thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Version</th><th>Last change</th></tr></thead>
         <tbody>
-          {items.map((i) => (
+          {page.shown.map((i) => (
             <tr key={i.id}>
               <td><Link onClick={() => open(i.id)}>{i.code}</Link></td><td>{i.name}</td><td>{i.active ? 'Active' : 'Retired'}</td>
               <td>{i.version}</td><td>{when(i.changedAt)} by {i.changedBy}</td>
@@ -172,6 +198,7 @@ function ItemList({ kind, open, canEdit }: { kind: Kind; open: (id: string) => v
           ))}
         </tbody>
       </table>
+      {page.more}
       <p className="muted">Audit trail export: <a href="/api/export/master-data-history.csv">master-data history</a></p>
       {canEdit && (
         <form key={`${kind}-${added}`} onSubmit={(e) => {
@@ -181,6 +208,7 @@ function ItemList({ kind, open, canEdit }: { kind: Kind; open: (id: string) => v
             await api('POST', '/api/items', { kind, code: f.code, name: f.name, fields: fieldsFrom(kind, f), reason: f.reason });
             setAdded((n) => n + 1);
             await load();
+            page.find((f.code ?? '').trim());   // CO-5: the new item shows even when the list is longer than one page
           });
         }}>
           <h3>Add</h3>
@@ -206,6 +234,8 @@ interface History {
 function ItemPage({ id, canEdit, back }: { id: string; canEdit: boolean; back: () => void }) {
   const [h, setH] = useState<History | null>(null);
   const [targets, setTargets] = useState<Item[]>([]);
+  // CO-1: no room (supplier, material) is chosen for the person: the list starts on "Choose…" and Link waits for a choice.
+  const [target, setTarget] = useState('');
   const a = useAction();
   const load = useCallback(() => api<History>('GET', `/api/items/${id}/history`).then(setH), [id]);
   useEffect(() => { void load(); }, [load]);
@@ -257,7 +287,8 @@ function ItemPage({ id, canEdit, back }: { id: string; canEdit: boolean; back: (
               e.preventDefault();
               const f = form(e);
               const el = e.currentTarget;
-              void a.run(async () => { await api('POST', '/api/item-links', { fromId: id, toId: f.target, type: link[0], active: true, reason: f.linkReason }); el.reset(); await load(); });
+              if (!f.target) return;
+              void a.run(async () => { await api('POST', '/api/item-links', { fromId: id, toId: f.target, type: link[0], active: true, reason: f.linkReason }); el.reset(); setTarget(''); await load(); });
             }}>
               <ul>
                 {outgoing.map((l) => (
@@ -270,9 +301,12 @@ function ItemPage({ id, canEdit, back }: { id: string; canEdit: boolean; back: (
                 {outgoing.length === 0 && <li className="muted">None</li>}
               </ul>
               <div className="row">
-                <label>{KIND_WORD[link[1]]}<select name="target" required>{targets.map((x) => <option key={x.id} value={x.id}>{x.code}: {x.name}</option>)}</select></label>
+                <label>{KIND_WORD[link[1]]}<select name="target" required value={target} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="">Choose {link[1] === 'room' ? 'a room' : link[1] === 'supplier' ? 'a supplier' : 'a material'}…</option>
+                  {targets.map((x) => <option key={x.id} value={x.id}>{x.code}: {x.name}</option>)}
+                </select></label>
                 <label>Reason for the link (also for removing one)<input name="linkReason" required /></label>
-                <button>Link</button>
+                <button disabled={!target}>Link</button>
               </div>
             </form>
           ) : (
