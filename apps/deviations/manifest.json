@@ -127,6 +127,9 @@
     ],
     "ops": [
       "cpv_signal_v1"
+    ],
+    "historian": [
+      "deviation_note_v1"
     ]
   },
   "source": {

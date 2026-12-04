@@ -350,7 +350,7 @@ describe('QMS, a product kept in its own repo (QMS D-11)', () => {
     expect(Object.keys(env).sort()).toEqual(['MASTER_DATA_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI', 'QMS_DATABASE_URL']);
     expect(env.QMS_DATABASE_URL).toMatch(/^postgres:\/\/qms_app:.*@db:5432\/qms$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://qms.ci.example/cb');
-    expect(manifest('qms').reads).toEqual({ identity: ['employee_v1'], master_data: ['product_v1', 'supplier_v1', 'material_v1'], deviations: ['capa_v1', 'deviation_v1'],   // QMS D-18: deviations linked; D-21 materials of supplier approvals
+    expect(manifest('qms').reads).toEqual({ identity: ['employee_v1'], master_data: ['product_v1', 'supplier_v1', 'material_v1'], deviations: ['capa_v1', 'deviation_v1'], historian: ['cpv_parameter_v1', 'cpv_report_v1'],   // QMS D-18: deviations linked; D-21 materials of supplier approvals
       truebatch: ['batch_fact_v1', 'material_use_v1'], truebatch_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_injectables: ['batch_fact_v1', 'material_use_v1'],   // QMS D-19: PQR filled from the platform; D-22 materials used
       truebatch_injectables_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_api: ['batch_fact_v1', 'material_use_v1'], qual: ['qualification_v1'],
       truebatch_capsules: ['batch_fact_v1', 'material_use_v1'], truebatch_liquids: ['batch_fact_v1', 'material_use_v1'], truebatch_capsules_packing: ['packing_batch_v1', 'material_use_v1'],   // D-109 readers round 2
@@ -427,8 +427,9 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     expect(env.LOGBOOK_DATABASE_URL).toMatch(/^postgres:\/\/deviations_app:.*@db:5432\/logbook$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://deviations.ci.example/cb');
     const { truebatch: fromTrueBatch, truebatch_packing: fromPacking, truebatch_injectables: fromInjectables, truebatch_injectables_packing: fromInjectablesPacking,
-      truebatch_capsules: fromCapsules, truebatch_capsules_packing: fromCapsulesPacking, truebatch_liquids: fromLiquids, truebatch_liquids_packing: fromLiquidsPacking, truebatch_api: fromApi, lims: fromLims, qms: fromQms, ops: fromOps, ...reads } = manifest('deviations').reads!;
+      truebatch_capsules: fromCapsules, truebatch_capsules_packing: fromCapsulesPacking, truebatch_liquids: fromLiquids, truebatch_liquids_packing: fromLiquidsPacking, truebatch_api: fromApi, lims: fromLims, qms: fromQms, ops: fromOps, historian: fromHistorian, ...reads } = manifest('deviations').reads!;
     expect(fromOps).toEqual(['cpv_signal_v1']);   // D-129 CPV signals QA sent (Deviations D-66)
+    expect(fromHistorian).toEqual(['deviation_note_v1']);   // Historian deviation notes once licensed (Deviations D-70)
     expect(fromQms).toEqual(['capa_v1']);   // QMS owns CAPA while linked (Deviations D-63, QMS D-23)
     expect(fromLims).toEqual(['oos_v1', 'instrument_use_v1']);   // OOS phase II picked from LIMS once licensed (Deviations D-60, D-109); instruments used (D-95 readers round 2)
     expect(dev.links.deviations).toEqual(reads);

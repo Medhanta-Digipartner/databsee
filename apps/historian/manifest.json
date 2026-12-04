@@ -8,7 +8,7 @@
     },
     {
       "code": "historian.alarm.ack",
-      "label": "Acknowledge alarms (action alarms need an e-signature) and close ML findings"
+      "label": "Acknowledge alarms (action alarms need an e-signature), close ML findings, send deviation notes to Deviations or close them (e-signature)"
     },
     {
       "code": "historian.connection.edit",
@@ -37,6 +37,14 @@
     {
       "code": "historian.maintenance.plan",
       "label": "Plan, close and dismiss predictive maintenance recommendations"
+    },
+    {
+      "code": "historian.cpv.read",
+      "label": "See continued process verification (CPV) of in-process parameters"
+    },
+    {
+      "code": "historian.cpv.approve",
+      "label": "Approve CPV reports (e-signature)"
     }
   ],
   "publishes": [
@@ -45,7 +53,10 @@
     "excursion_v1",
     "finding_v1",
     "batch_v1",
-    "maintenance_recommendation_v1"
+    "maintenance_recommendation_v1",
+    "cpv_parameter_v1",
+    "cpv_report_v1",
+    "deviation_note_v1"
   ],
   "reads": {
     "master_data": [
@@ -55,6 +66,19 @@
     "identity": [
       "employee_v1",
       "permission_grant_v1"
+    ],
+    "truebatch": [
+      "equipment_use_v1",
+      "batch_fact_v1",
+      "material_use_v1",
+      "reading_v1"
+    ],
+    "ops": [
+      "running_batch_v1"
+    ],
+    "lims": [
+      "coa_v1",
+      "result_v1"
     ]
   },
   "signon": {
