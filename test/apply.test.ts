@@ -339,7 +339,7 @@ describe('QMS, a product kept in its own repo (QMS D-11)', () => {
     expect(Object.keys(env).sort()).toEqual(['MASTER_DATA_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI', 'QMS_DATABASE_URL']);
     expect(env.QMS_DATABASE_URL).toMatch(/^postgres:\/\/qms_app:.*@db:5432\/qms$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://qms.ci.example/cb');
-    expect(manifest('qms').reads).toEqual({ master_data: ['product_v1', 'supplier_v1', 'material_v1'], deviations: ['capa_v1', 'deviation_v1'],   // QMS D-18: deviations linked; D-21 materials of supplier approvals
+    expect(manifest('qms').reads).toEqual({ identity: ['employee_v1'], master_data: ['product_v1', 'supplier_v1', 'material_v1'], deviations: ['capa_v1', 'deviation_v1'],   // QMS D-18: deviations linked; D-21 materials of supplier approvals
       truebatch: ['batch_fact_v1', 'material_use_v1'], truebatch_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_injectables: ['batch_fact_v1', 'material_use_v1'],   // QMS D-19: PQR filled from the platform; D-22 materials used
       truebatch_injectables_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_api: ['batch_fact_v1', 'material_use_v1'], qual: ['qualification_v1'],
       truebatch_capsules: ['batch_fact_v1', 'material_use_v1'], truebatch_liquids: ['batch_fact_v1', 'material_use_v1'], truebatch_capsules_packing: ['packing_batch_v1', 'material_use_v1'],   // D-109 readers round 2
@@ -392,7 +392,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     ...base, licences: ['hello', 'logbook', 'deviations'],
     links: {
       hello: { master_data: ['equipment_v1'] },
-      deviations: { identity: ['employee_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
+      deviations: { identity: ['employee_v1'], master_data: ['room_v1', 'equipment_v1', 'instrument_v1', 'product_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
     },
   };
   const raw = {
@@ -411,7 +411,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     const { config, secrets: s } = checkConfig(dev, raw);
     const env = productEnv(config, s!, 'deviations');
     expect(Object.keys(env).sort()).toEqual(['DEVIATIONS_DATABASE_URL', 'IDENTITY_DATABASE_URL', 'LOGBOOK_DATABASE_URL',
-      'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI']);
+      'MASTER_DATA_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI']);
     expect(env.DEVIATIONS_DATABASE_URL).toMatch(/^postgres:\/\/deviations_app:.*@db:5432\/deviations$/);
     expect(env.LOGBOOK_DATABASE_URL).toMatch(/^postgres:\/\/deviations_app:.*@db:5432\/logbook$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://deviations.ci.example/cb');

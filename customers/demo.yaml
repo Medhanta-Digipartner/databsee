@@ -130,6 +130,8 @@ links:
       - product_v1
       - supplier_v1
       - material_v1
+    identity:
+      - employee_v1
     deviations:
       - capa_v1
       - deviation_v1
@@ -183,6 +185,11 @@ links:
   deviations:
     identity:
       - employee_v1
+    master_data:
+      - room_v1
+      - equipment_v1
+      - instrument_v1
+      - product_v1
     logbook:
       - equipment_v1
       - entry_v1
