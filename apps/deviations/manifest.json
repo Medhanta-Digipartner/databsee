@@ -53,7 +53,8 @@
   ],
   "publishes": [
     "capa_v1",
-    "deviation_v1"
+    "deviation_v1",
+    "deviation_detail_v1"
   ],
   "reads": {
     "master_data": [

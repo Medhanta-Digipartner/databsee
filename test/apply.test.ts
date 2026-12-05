@@ -21,6 +21,8 @@ function expectEditionReads(product: string, own: string[]) {
   expect(Object.keys(reads)).toEqual([...own, ...others]);
   for (const e of others) expect(reads[e], `${product} -> ${e}`).toEqual(['material_use_v1']);
 }
+// D-190: the TIDE views the automated auditor reads (training per person and skill, the training matrix).
+const AUDIT_RECRUITMENT = ['training_v1', 'training_matrix_v1', 'training_compliance_v1'];
 const withoutEditions = (r: Record<string, string[]>) => Object.fromEntries(Object.entries(r).filter(([k]) => !TB_EDITIONS.includes(k)));
 const rawSecrets = {
   logins: { postgres: PW, core_app: PW, hello_app: PW, ext_audit: PW },
@@ -72,6 +74,30 @@ describe('PL-10 changes only through the config file, with change reference, tes
     expect(() => check({ ...base, outside_logins: { sap: { materials: ['material_v1'] } } })).toThrow(/provider is not licensed/);
     expect(() => check({ ...base, outside_logins: { bi: { hello: ['note_v1'] } } })).toThrow(/no password for login ext_bi/);
     expect(() => check({ ...base, licences: ['hello', 'unknown'] })).toThrow(/unknown product/);
+  });
+
+  it('PL-08 D-190 the automated auditor is an outside login (ext_audit_reader) reading only published views, never a table', () => {
+    // The pilot's reads (Deviations and CAPA, QC laboratory): the block a site puts under outside_logins.audit_reader.
+    const AUDIT_READER: Record<string, string[]> = {
+      deviations: ['deviation_v1', 'deviation_detail_v1', 'capa_v1'],
+      lims: ['oos_v1', 'oos_investigation_v1', 'result_v1', 'result_people_v1', 'coa_v1', 'sample_v1', 'stability_v1', 'stability_pull_v1',
+        'stability_excursion_v1', 'em_v1', 'trend_v1', 'instrument_use_v1', 'lab_item_v1', 'analyst_training_v1'],
+      recruitment: AUDIT_RECRUITMENT,
+      qms: ['capa_v1'],
+      logbook: ['equipment_status_v1'],
+      mms: ['lot_v1', 'lot_test_v1'],
+      truebatch: ['batch_fact_v1', 'deviation_note_v1'],
+      identity: ['employee_v1'],
+      master_data: ['product_v1', 'room_v1', 'equipment_v1', 'instrument_v1'],
+    };
+    for (const [provider, views] of Object.entries(AUDIT_READER).filter(([p]) => p !== 'master_data' && p !== 'identity'))
+      expect(views.filter((v) => !manifest(provider).publishes.includes(v)), `audit_reader -> ${provider}`).toEqual([]);
+    const licences = Object.keys(AUDIT_READER).filter((p) => p !== 'master_data' && p !== 'identity');
+    const raw = { ...base, licences, links: {}, outside_logins: { audit_reader: AUDIT_READER } };
+    expect(() => checkConfig(raw, rawSecrets)).toThrow(/no password for login ext_audit_reader/);
+    const ok = checkConfig(raw, { ...rawSecrets, logins: { ...rawSecrets.logins, ext_audit_reader: PW, ...Object.fromEntries(licences.map((p) => [`${p}_app`, PW])) },
+      oidc: { ...rawSecrets.oidc, clients: Object.fromEntries(licences.map((p) => [p, 'test-only-client-secret'])) } });
+    expect(ok.config.outside_logins.audit_reader).toEqual(AUDIT_READER);
   });
 
   it('PL-08 D-75 core itself may read a licensed product\'s views (reader "core", login core_app), never its own databases', async () => {
@@ -439,7 +465,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     expect(fromInjectablesPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch Injectables Packing once licensed (Deviations D-55; D-57)
     for (const r of [fromCapsules, fromLiquids, fromApi]) expect(r).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // Capsules, Oral Liquids, API once licensed (Deviations D-59)
     for (const r of [fromCapsulesPacking, fromLiquidsPacking]) expect(r).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // their packing products (Deviations D-59)
-    expect(manifest('deviations').publishes).toEqual(['capa_v1', 'deviation_v1']);   // read by the QMS through a link (Deviations D-40)
+    expect(manifest('deviations').publishes).toEqual(['capa_v1', 'deviation_v1', 'deviation_detail_v1']);   // read by the QMS through a link (Deviations D-40); D-190 one row per deviation for the auditor (Deviations D-71)
   });
 
   it('PL-08 the QMS reads capa_v1 through a link once Deviations is licensed', () => {
@@ -479,7 +505,8 @@ describe('Recruitment, a product kept in its own repo (Recruitment D-74)', () =>
     expect(Object.keys(env).sort()).toEqual(['IDENTITY_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI', 'RECRUITMENT_DATABASE_URL']);
     expect(env.RECRUITMENT_DATABASE_URL).toMatch(/^postgres:\/\/recruitment_app:.*@db:5432\/recruitment$/);
     expect(env.IDENTITY_DATABASE_URL).toMatch(/^postgres:\/\/recruitment_app:.*@db:5432\/identity$/);
-    expect(manifest('recruitment').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], qms: ['document_v1'], master_data: ['room_v1'] });   // D-124 SOPs from QMS (Recruitment D-85)
+    expect(manifest('recruitment').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], qms: ['document_v1'], master_data: ['room_v1'] });
+    expect(manifest('recruitment').publishes).toEqual(['training_v1', 'hire_v1', 'training_matrix_v1', 'training_compliance_v1']);   // D-190: training matrix and compliance for the auditor (Recruitment D-87)   // D-124 SOPs from QMS (Recruitment D-85)
   });
 
   it('PL-10 its image is pinned to a full commit', () => {
@@ -1080,7 +1107,8 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
     expect(env.OIDC_REDIRECT_URI).toBe('https://lims.ci.example/cb');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('lims.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8120\n}');
     expect(caddyfile(config)).toContain('lims.ci.example {\n  import security_headers\n  reverse_proxy lims:3000\n}');
-    expect(manifest('lims').publishes).toEqual(['coa_v1', 'result_v1', 'oos_v1', 'instrument_use_v1', 'stability_v1', 'em_v1', 'trend_v1', 'sample_v1']);   // D-112: samples for MMS
+    expect(manifest('lims').publishes).toEqual(['coa_v1', 'result_v1', 'oos_v1', 'instrument_use_v1', 'stability_v1', 'em_v1', 'trend_v1', 'sample_v1',   // D-112: samples for MMS
+      'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1']);   // D-190: for the automated auditor
   });
 
   it('PL-08 every view LIMS reads is published by its provider', () => {
