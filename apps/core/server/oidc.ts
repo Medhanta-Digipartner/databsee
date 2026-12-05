@@ -7,6 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import Provider, { type Adapter, type AdapterPayload, type Configuration, type KoaContextWithOIDC } from 'oidc-provider';
 import type { Sql } from 'postgres';
 import { POLICY } from './config.js';
+import { isSimulated, simBarHtml } from './simulated.js';
 
 export interface OidcSettings {
   issuer: string;                                            // e.g. https://site.example/oidc
@@ -65,7 +66,7 @@ function page(title: string, body: string) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;margin:40px 16px;color:#1f2933}.box{max-width:360px;margin:0 auto;padding:24px;border:1px solid #d9dee3;border-radius:8px}
 h1{font-size:1.25em;margin:0 0 16px}button{display:block;width:100%;height:38px;margin:8px 0 0;font:inherit;font-weight:600;border-radius:6px;cursor:pointer}
-.yes{background:#1d4ed8;color:#fff;border:0}.no{background:#fff;color:#1f2933;border:1px solid #c5ccd3}</style></head><body><div class="box">${body}</div></body></html>`;
+.yes{background:#1d4ed8;color:#fff;border:0}.no{background:#fff;color:#1f2933;border:1px solid #c5ccd3}</style></head><body>${simBarHtml(isSimulated())}<div class="box">${body}</div></body></html>`;
 }
 export const providerViews = {
   logoutSource: async (ctx: KoaContextWithOIDC, form: string) => {

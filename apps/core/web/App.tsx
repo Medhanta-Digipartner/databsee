@@ -19,6 +19,13 @@ interface LinkRow { reader: string; readerName: string; provider: string; provid
 interface Alert { id: string; message: string; at: string; emailedAt: string | null; emailError: string | null }
 
 export function App() {
+  // A simulated demo plant says so on every screen, the sign-in screen too (GET /api/health needs no session).
+  const [simulated, setSimulated] = useState(false);
+  useEffect(() => { api<{ simulated?: boolean }>('GET', '/api/health').then((h) => setSimulated(!!h.simulated), () => {}); }, []);
+  return <>{simulated && <div className="sim-banner" role="note">Simulated demo data · fictional plant</div>}<Screens /></>;
+}
+
+function Screens() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [page, setPage] = useState<Page>({ name: 'home' });
   const [apps, setApps] = useState<MyApp[] | undefined>(undefined);

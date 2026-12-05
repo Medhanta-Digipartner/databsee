@@ -9,6 +9,7 @@ import { base32, stepOf, totp } from '../apps/core/server/mfa.js';
 import { FailureLimiter } from '../apps/core/server/ratelimit.js';
 import { checkConfig } from '../deploy/config.js';
 import { coreApp, makeEmployee, PASSWORD, run, signIn, superuser } from './core.js';
+import { isSimulated, simBarHtml } from '../apps/core/server/simulated.js';
 
 let t: Awaited<ReturnType<typeof coreApp>>;
 let adminLogin: string;
@@ -317,13 +318,24 @@ describe('health and unknown paths', () => {
   writeFileSync(path.join(root, 'app.js'), 'console.log(1)');
   writeFileSync(path.join(root, 'app.js.map'), '{}');
 
-  it('/api/health says only {ok:true} to the public and to ordinary people; the version only to an administrator', async () => {
+  it('/api/health says only {ok:true} and the server time to the public and to ordinary people; the version only to an administrator', async () => {
     process.env.MEDHANTA_VERSION = '9.9.9';
+    const time = { serverTime: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) };
     const open = await t.app.inject({ method: 'GET', url: '/api/health' });
-    expect([open.statusCode, open.json()]).toEqual([200, { ok: true }]);
+    expect([open.statusCode, open.json()]).toEqual([200, { ok: true, ...time }]);
     await makeEmployee(`hlth${run}`);
-    expect((await (await signIn(t.app, `hlth${run}`)).call('GET', '/api/health')).json()).toEqual({ ok: true });
-    expect((await (await signIn(t.app, adminLogin)).call('GET', '/api/health')).json()).toEqual({ ok: true, version: '9.9.9' });
+    expect((await (await signIn(t.app, `hlth${run}`)).call('GET', '/api/health')).json()).toEqual({ ok: true, ...time });
+    expect((await (await signIn(t.app, adminLogin)).call('GET', '/api/health')).json()).toEqual({ ok: true, version: '9.9.9', ...time });
+  });
+
+  it('a simulated demo plant (MEDHANTA_SIMULATED=1) says so in /api/health for the banner; any other install does not', async () => {
+    expect((await t.app.inject({ method: 'GET', url: '/api/health' })).json()).not.toHaveProperty('simulated');
+    const sim = buildApp({ ...t.deps, simulated: true });
+    expect((await sim.inject({ method: 'GET', url: '/api/health' })).json()).toMatchObject({ ok: true, simulated: true });
+    await sim.close();
+    expect(simBarHtml(true)).toContain('Simulated demo data · fictional plant');
+    expect(simBarHtml(false)).toBe('');
+    expect([isSimulated({ MEDHANTA_SIMULATED: '1' }), isSimulated({}), isSimulated({ MEDHANTA_SIMULATED: 'true' })]).toEqual([true, false, false]);
   });
 
   it('dotfiles, source maps and unknown paths are a plain 404, not the screens', async () => {
