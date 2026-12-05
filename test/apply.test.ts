@@ -1183,3 +1183,39 @@ describe('TrueBatch Liquids and TrueBatch Liquids Packing, two products from the
     expect(manifest('truebatch_liquids_packing').migrate).toEqual({ command: ['node', 'dist/packing/migrate.js'] });
   });
 });
+
+describe('Historian reads every TrueBatch edition: batch context, CPV, golden batch and soft sensors (Historian 0013)', () => {
+  const VIEWS = ['equipment_use_v1', 'batch_fact_v1', 'material_use_v1', 'reading_v1'];
+  const EDITIONS = ['truebatch', 'truebatch_capsules', 'truebatch_injectables'];
+  const hist = {
+    ...base, licences: ['hello', 'historian', ...EDITIONS],
+    links: { hello: { master_data: ['equipment_v1'] }, historian: { master_data: ['equipment_v1', 'product_v1'] } as Record<string, string[]> },
+  };
+  const raw = {
+    ...rawSecrets,
+    logins: { ...rawSecrets.logins, historian_app: PW, ...Object.fromEntries(EDITIONS.map((e) => [`${e}_app`, PW])) },
+    oidc: { ...rawSecrets.oidc, clients: { ...rawSecrets.oidc.clients, historian: 'test-only-client-secret', ...Object.fromEntries(EDITIONS.map((e) => [e, 'test-only-client-secret'])) } },
+  };
+
+  it('PL-08 Historian reads the same four views from Tablets, Capsules and Injectables, each published by its edition', () => {
+    const reads = manifest('historian').reads!;
+    for (const e of EDITIONS) {
+      expect(reads[e], e).toEqual(VIEWS);
+      expect(VIEWS.every((v) => manifest(e).publishes.includes(v)), e).toBe(true);
+    }
+  });
+
+  it('PL-08 each edition\'s database URL comes only with its link; an edition not linked is not given', () => {
+    const only = { ...hist, links: { ...hist.links, historian: { ...hist.links.historian, truebatch_capsules: VIEWS } } };
+    const one = checkConfig(only, raw);
+    const env1 = productEnv(one.config, one.secrets!, 'historian');
+    expect(env1.TRUEBATCH_CAPSULES_DATABASE_URL).toMatch(/^postgres:\/\/historian_app:.*@db:5432\/truebatch_capsules$/);
+    expect(env1.TRUEBATCH_DATABASE_URL).toBeUndefined();
+    expect(env1.TRUEBATCH_INJECTABLES_DATABASE_URL).toBeUndefined();
+    const all = { ...hist, links: { ...hist.links, historian: { ...hist.links.historian, ...Object.fromEntries(EDITIONS.map((e) => [e, VIEWS])) } } };
+    const three = checkConfig(all, raw);
+    const env3 = productEnv(three.config, three.secrets!, 'historian');
+    for (const e of EDITIONS) expect(env3[`${e.toUpperCase()}_DATABASE_URL`], e).toMatch(new RegExp(`^postgres://historian_app:.*@db:5432/${e}$`));
+    expect(() => checkConfig({ ...all, licences: all.licences.filter((l) => l !== 'truebatch_injectables') }, raw)).toThrow(/link historian -> truebatch_injectables: provider is not licensed/);
+  });
+});

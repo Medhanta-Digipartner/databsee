@@ -73,6 +73,18 @@
       "material_use_v1",
       "reading_v1"
     ],
+    "truebatch_capsules": [
+      "equipment_use_v1",
+      "batch_fact_v1",
+      "material_use_v1",
+      "reading_v1"
+    ],
+    "truebatch_injectables": [
+      "equipment_use_v1",
+      "batch_fact_v1",
+      "material_use_v1",
+      "reading_v1"
+    ],
     "ops": [
       "running_batch_v1"
     ],
