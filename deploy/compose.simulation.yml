@@ -1,0 +1,50 @@
+# Added by apply only when the customer config says "simulation_clock: true" (a demo on a test name: deploy/config.ts
+# refuses it anywhere else). The whole install then runs on a moved clock, to build a plant's history in the past:
+# - $MEDHANTA_CLOCK (the host's clock folder, read-only at /sim-clock) holds "offset": one line, a sign and whole
+#   seconds, simulated time minus real time (e.g. -108000000 or +0); deploy/sim-clock.sh writes it (temp file + rename).
+# - PostgreSQL and the Debian-based workers read it through libfaketime (/sim-clock/libfaketime.so.1), so now(), defaults
+#   and audit triggers give the simulated time; with no cache a change applies at once, also to open connections.
+# - Node services read it through the Date shim (/sim-clock/sim-clock.cjs, a copy of deploy/sim-clock.cjs): only Date
+#   moves; TLS, timers and the monotonic clock stay real, so https sign-on keeps working.
+# - MEDHANTA_SIMULATED=1 on every service: the shim refuses to run without it, and the products show their banner.
+# Every service of deploy/compose.yml except caddy is listed here (test/apply.test.ts checks it).
+x-faketime: &faketime
+  environment:
+    MEDHANTA_SIMULATED: "1"
+    LD_PRELOAD: /sim-clock/libfaketime.so.1
+    FAKETIME_TIMESTAMP_FILE: /sim-clock/offset
+    FAKETIME_NO_CACHE: "1"
+    FAKETIME_DONT_FAKE_MONOTONIC: "1"
+    FAKETIME_DISABLE_SHM: "1"           # without it the postgres entrypoint hangs after dropping to the postgres user
+  volumes: ["${MEDHANTA_CLOCK:?MEDHANTA_CLOCK is not set}:/sim-clock:ro"]
+x-node: &node
+  environment:
+    MEDHANTA_SIMULATED: "1"
+    NODE_OPTIONS: --require=/sim-clock/sim-clock.cjs
+  volumes: ["${MEDHANTA_CLOCK:?MEDHANTA_CLOCK is not set}:/sim-clock:ro"]
+services:
+  db: *faketime
+  ops-ml: *faketime
+  historian-ml: *faketime
+  historian-edge: *faketime
+  core: *node
+  hello: *node
+  logbook: *node
+  mms: *node
+  qms: *node
+  qual: *node
+  deviations: *node
+  recruitment: *node
+  ops: *node
+  historian: *node
+  truebatch: *node
+  truebatch_packing: *node
+  truebatch_injectables: *node
+  truebatch_injectables_packing: *node
+  truebatch_api: *node
+  truebatch_capsules: *node
+  truebatch_capsules_packing: *node
+  lims: *node
+  audit: *node
+  truebatch_liquids: *node
+  truebatch_liquids_packing: *node

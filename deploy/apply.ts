@@ -8,13 +8,13 @@
 // are switched only where they differ from the server, each switch logged in platform.link_log with the config's
 // change reference and reason (PL-02, PL-10). Migrations are additive, so a rollback leaves them in place.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import YAML from 'yaml';
 import { migrate } from '../db/migrate.js';
-import { allProducts, checkConfig, manifest, outsideLogin, productLogin, readYaml, ROOT, STATE, type Config, type Manifest, type Secrets } from './config.js';
+import { allProducts, checkConfig, instanceEnvProblems, instancePaths, manifest, outsideLogin, productLogin, readYaml, ROOT, STATE, type Config, type Manifest, type Secrets } from './config.js';
 
 /** Starts the containers and fails unless they turn healthy. The Docker one is below; tests use a stand-in. */
 export interface Runtime {
@@ -209,6 +209,35 @@ export const imageTags = () => Object.fromEntries(allProducts().flatMap((p) => {
 /** deploy/.env: compose reads it from the folder of its first file, so manual compose commands get the same db port (D-18). */
 export const dbPortEnv = (config: Config) => `MEDHANTA_PG_PORT=${config.db_port}\n`;
 
+/** The same file for an instance also names its project, folders and compose files, so any compose command run in that
+ *  release ("cd deploy && docker compose ps", deploy/backup.sh) reaches the instance, never the main install. */
+export function composeDotEnv(config: Config): string {
+  if (!config.instance) return dbPortEnv(config);   // the main install: exactly as before
+  const at = instancePaths(config);
+  return dbPortEnv(config) + [
+    `COMPOSE_PROJECT_NAME=${at.project}`, `MEDHANTA_STATE=${at.state}`, `MEDHANTA_ARCHIVE=${at.archive}`,
+    ...(config.simulation_clock ? [`MEDHANTA_CLOCK=${at.clock}`] : []),
+    `COMPOSE_FILE=${composeFileList(config).join(':')}`,
+    `VERSION=${config.version}`, ...Object.entries(imageTags()).map(([k, v]) => `${k}=${v}`),
+  ].join('\n') + '\n';
+}
+
+/** The compose files of an install, in order: the base, the host-proxy ports, an instance's own ports, the moved clock. */
+export const composeFileList = (config: Config) => [
+  'deploy/compose.yml',
+  ...(config.proxy === 'external' ? ['deploy/compose.external.yml'] : []),
+  ...(config.instance ? ['deploy/compose.instance.yml'] : []),
+  ...(config.simulation_clock ? ['deploy/compose.simulation.yml'] : []),
+].map((f) => path.join(ROOT, f));
+
+/** deploy/compose.instance.yml (written by apply, not committed): every host port of compose.external.yml + the
+ *  instance's offset. "!override" replaces the list (a plain override would publish the main install's port too). */
+export function instanceCompose(config: Config): string {
+  const { services } = YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.external.yml'), 'utf8')) as { services: Record<string, unknown> };
+  const lines = Object.keys(services).map((s) => `  ${s}: { ports: !override ["127.0.0.1:${externalPort(s) + instancePaths(config).portOffset}:3000"] }`);
+  return `# Written by deploy/apply.ts for instance "${config.instance}": its host ports (compose.external.yml + ${instancePaths(config).portOffset}).\nservices:\n${lines.join('\n')}\n`;
+}
+
 /** Host port of core or a product with "proxy: external" (deploy/compose.external.yml, 127.0.0.1 only). */
 export function externalPort(service: string): number {
   const file = YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.external.yml'), 'utf8')) as { services: Record<string, { ports: string[] }> };
@@ -229,9 +258,9 @@ const csp = (domain: string) => "default-src 'self'; img-src 'self' data: blob:;
   // Forms post to the site itself, or to core and the products: core's sign-in answers with a redirect to the
   // product's /cb, and the browser checks form-action on every step of that redirect.
   `form-action 'self' https://${domain} https://*.${domain}; frame-ancestors 'none'`;
-export function securityHeaders(domain: string): string {
+export function securityHeaders(domain: string, snippet = 'security_headers', simulated = false): string {
   const CSP = csp(domain);
-  return `(security_headers) {
+  return `(${snippet}) {
 \theader {
 \t\tStrict-Transport-Security "max-age=31536000"
 \t\tX-Content-Type-Options "nosniff"
@@ -243,17 +272,22 @@ export function securityHeaders(domain: string): string {
 \theader @page_policy Content-Security-Policy "${CSP}"
 \t@esign_window path /cb
 \theader @esign_window Content-Security-Policy "${CSP.replace("default-src 'self';", "default-src 'self'; script-src 'self' 'unsafe-inline';")}"
-}
+${simulated ? SIMULATED_COOKIES : ''}}
 `;
 }
+/** A moved clock (simulation_clock) dates core's sign-on cookies (absolute "expires=") in the past, so a browser drops
+ *  them: on such a demo the proxy strips "expires=" and those cookies last until the browser closes. Max-Age stays. */
+const SIMULATED_COOKIES = '\theader >Set-Cookie "(?i);\\s*expires=[^;]*" ""\n';
 /** The snippet as docs/security-headers.md shows it, with <domain> for the customer's domain. */
 export const SECURITY_HEADERS = securityHeaders('<domain>');
 
 /** Site blocks for core and each licensed product: the platform's caddy (Caddyfile) or the host's proxy (Caddyfile.host). */
 export function caddyfile(config: Config): string {
-  const target = (service: string) => (config.proxy === 'external' ? `127.0.0.1:${externalPort(service)}` : `${service}:3000`);
-  const site = (host: string, service: string) => `${host} {\n  import security_headers\n  reverse_proxy ${target(service)}\n}`;
-  return [securityHeaders(config.domain), site(config.domain, 'core'), ...config.licences.map((p) => site(productHost(p, config.domain), p))].join('\n') + '\n';
+  // An instance's snippet has its own name: the host Caddyfile holds the main install's blocks too.
+  const { portOffset, snippet } = instancePaths(config);
+  const target = (service: string) => (config.proxy === 'external' ? `127.0.0.1:${externalPort(service) + portOffset}` : `${service}:3000`);
+  const site = (host: string, service: string) => `${host} {\n  import ${snippet}\n  reverse_proxy ${target(service)}\n}`;
+  return [securityHeaders(config.domain, snippet, config.simulation_clock), site(config.domain, 'core'), ...config.licences.map((p) => site(productHost(p, config.domain), p))].join('\n') + '\n';
 }
 
 /** Docker Compose runtime: writes each service's settings, starts core, Caddy and the licensed products, removes
@@ -267,8 +301,7 @@ const env = (vars: Record<string, string>) => Object.entries(vars).map(([k, v]) 
   if (v.includes("'") || v.includes('\n')) throw new Error(`setting ${k} must not contain a quote or a line break`);
   return `${k}='${v}'`;
 }).join('\n') + '\n';
-const composeFiles = (config: Config) => ['deploy/compose.yml', ...(config.proxy === 'external' ? ['deploy/compose.external.yml'] : [])]
-  .flatMap((f) => ['-f', path.join(ROOT, f)]);
+const composeFiles = (config: Config) => composeFileList(config).flatMap((f) => ['-f', f]);
 
 export const docker: Runtime = {
   async migrateOwn(p, config, secrets) {
@@ -304,6 +337,7 @@ export const docker: Runtime = {
       BACKUP_REMOTE: `offsite:${config.backup.path}`,
       ...(secrets.backup_crypt ? { BACKUP_CRYPT_PASSWORD: secrets.backup_crypt.password, ...(secrets.backup_crypt.salt ? { BACKUP_CRYPT_SALT: secrets.backup_crypt.salt } : {}) } : {}),
       ...(config.backup.allow_unencrypted ? { BACKUP_ALLOW_UNENCRYPTED: 'yes' } : {}),
+      ...(config.instance ? { MEDHANTA_ARCHIVE: instancePaths(config).archive } : {}),   // the instance's own archive
     }));
     const external = config.proxy === 'external';
     write(external ? 'Caddyfile.host' : 'Caddyfile', caddyfile(config));
@@ -319,20 +353,46 @@ export const docker: Runtime = {
   },
 };
 
+/**
+ * simulation_clock: the clock folder must hold the offset (deploy/sim-clock.sh set) and libfaketime (sim-clock.sh init)
+ * before anything starts; without them PostgreSQL would quietly run on the real clock. The Date shim is copied from
+ * this release each time.
+ */
+export function prepareClock(dir: string) {
+  const offset = path.join(dir, 'offset');
+  if (!existsSync(offset) || !/^[+-]\d+$/.test(readFileSync(offset, 'utf8').trim()))
+    throw new Error(`simulation_clock: ${offset} is missing or not "<sign><seconds>": run deploy/sim-clock.sh set "<time>" first`);
+  if (!existsSync(path.join(dir, 'libfaketime.so.1'))) throw new Error(`simulation_clock: no ${dir}/libfaketime.so.1: run deploy/sim-clock.sh init first`);
+  process.env.MEDHANTA_CLOCK = dir;
+  const tmp = path.join(dir, '.sim-clock.cjs.new');
+  copyFileSync(path.join(ROOT, 'deploy/sim-clock.cjs'), tmp);
+  chmodSync(tmp, 0o644);   // read by the services' own users
+  renameSync(tmp, path.join(dir, 'sim-clock.cjs'));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [configFile, secretsFile] = process.argv.slice(2);
   if (!configFile || !secretsFile) throw new Error('usage: tsx deploy/apply.ts customers/<name>.yaml <secrets.yaml>');
   const { config, secrets } = checkConfig(readYaml(configFile), readYaml(secretsFile));
+  // Only with the shell settings of this config's own install (deploy/instance.sh sets an instance's).
+  const wrongInstall = instanceEnvProblems(config, process.env);
+  if (wrongInstall.length) throw new Error(`apply ${config.customer}: refused, the shell is set for another install: ${wrongInstall.join('; ')}`);
+  const at = instancePaths(config);
+  if (config.instance) Object.assign(process.env, { COMPOSE_PROJECT_NAME: at.project, MEDHANTA_ARCHIVE: at.archive });
+  if (config.simulation_clock) prepareClock(at.clock);
   process.env.PGPASSWORD ??= secrets!.logins.postgres;
   // D-18: the database server's host port (another PostgreSQL on the host may own 5432). deploy/.env carries it to
   // every compose command run from this release, including the runbooks' manual ones.
   process.env.PGPORT ??= String(config.db_port);
   process.env.MEDHANTA_PG_PORT = String(config.db_port);
-  writeFileSync(path.join(ROOT, 'deploy/.env'), dbPortEnv(config));
+  if (config.instance) writeFileSync(path.join(ROOT, 'deploy/compose.instance.yml'), instanceCompose(config));
+  writeFileSync(path.join(ROOT, 'deploy/.env'), composeDotEnv(config));
   // The database runs first: everything else is applied through it.
   mkdirSync(STATE, { recursive: true, mode: 0o700 });
   writeFileSync(path.join(STATE, 'pg_superuser'), secrets!.logins.postgres ?? '', { mode: 0o600 });
-  execFileSync('docker', ['compose', '-f', path.join(ROOT, 'deploy/compose.yml'), 'up', '-d', '--wait', 'db'], { stdio: 'inherit' });
+  // On a moved clock the database starts on it from the first start (its certificate, initdb and every row).
+  const dbFiles = [path.join(ROOT, 'deploy/compose.yml'), ...(config.simulation_clock ? [path.join(ROOT, 'deploy/compose.simulation.yml')] : [])];
+  execFileSync('docker', ['compose', ...dbFiles.flatMap((f) => ['-f', f]), 'up', '-d', '--wait', 'db'], { stdio: 'inherit' });
   const appliedFile = path.join(STATE, 'applied.yaml');
   // The rollback uses today's secrets, so they must still cover the previous config.
   const previous = existsSync(appliedFile) ? checkConfig(readYaml(appliedFile), secrets).config : undefined;

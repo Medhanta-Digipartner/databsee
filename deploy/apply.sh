@@ -12,7 +12,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 export MEDHANTA_STATE=${MEDHANTA_STATE:-/var/lib/medhanta/state}
 mkdir -p "$MEDHANTA_STATE" && chmod 700 "$MEDHANTA_STATE"
-home=${MEDHANTA_HOME:-/opt/medhanta}
+export MEDHANTA_HOME=${MEDHANTA_HOME:-/opt/medhanta}   # an instance has its own (deploy/instance.sh); apply.ts checks it
+home=$MEDHANTA_HOME
 if [ -z "${MEDHANTA_LOCKED:-}" ]; then   # one apply at a time on a server
   exec 8>"$MEDHANTA_STATE/apply.lock"; flock -n 8 || { echo "apply: another apply is running" >&2; exit 1; }
   export MEDHANTA_LOCKED=1
@@ -27,7 +28,7 @@ if [[ "${1:?usage: apply.sh <bundle.tar> | customers/<name>.yaml}" == *.tar ]]; 
   if [ -f "$MEDHANTA_STATE/applied.yaml" ] && ! grep -qx "customer: $customer" "$MEDHANTA_STATE/applied.yaml"; then
     echo "apply: bundle is for customer $customer, this server runs another customer" >&2; exit 1
   fi
-  dest=$home/releases/$name
+  dest=$home/releases/$name && mkdir -p "$home/releases"
   mkdir -p "$tmp/release" && tar -xf "$tmp/$name.tar" -C "$tmp/release"
   docker load -i "$tmp/release/images.tar.gz"
   rm -rf "$dest.old" && { [ ! -e "$dest" ] || mv "$dest" "$dest.old"; } && mv "$tmp/release" "$dest" && rm -rf "$dest.old"

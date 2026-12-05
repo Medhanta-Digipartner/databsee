@@ -51,6 +51,23 @@ ports in `deploy/compose.external.yml`. It writes their site blocks to `/var/lib
 With the default `proxy: caddy`, apply reloads the platform's caddy after every start, so a newly licensed product's
 host is served at once.
 
+### A second install on the same server (`instance: <name>`)
+A config with `instance: plant` (and `proxy: external`, its own `db_port` and domain) is a separate install next to the
+main one: Compose project `medhanta-plant`, state `/var/lib/medhanta-plant/state`, archive `/var/lib/medhanta-plant/archive`,
+releases `/opt/medhanta-plant`, host ports of `deploy/compose.external.yml` + 100 (written to `deploy/compose.instance.yml`)
+and the Caddy snippet `security_headers_plant`. One instance per server. A config without `instance` is the main install,
+unchanged. Run everything for it through `deploy/instance.sh plant apply|backup|compose|clock ...`, which sets these
+settings; apply refuses an instance's config without them, and the main install's config with an instance's. Cron for its
+backups: `/opt/medhanta-plant/current/deploy/instance.sh plant backup base` (and `copy`).
+
+### A demo on a moved clock (`simulation_clock: true`)
+Only for a demo (customer `demo*` or `plant*` on a `.sslip.io` domain): every service runs on the clock in the clock folder
+(`/var/lib/medhanta-<instance>/clock`, or `/var/lib/medhanta/clock`), to build a plant's history in the past
+(`deploy/compose.simulation.yml`: libfaketime for PostgreSQL and the Debian workers, the Date shim `deploy/sim-clock.cjs`
+for Node, `MEDHANTA_SIMULATED=1` everywhere). Before the first apply: `deploy/instance.sh plant clock init` (fetches
+libfaketime) and `deploy/instance.sh plant clock set "2023-06-30 09:00 +05:30"`; then `clock show` / `clock advance 6h`.
+The clock only moves forward. Its host site blocks strip `expires=` from cookies, so sign-in works in the simulated past.
+
 ## Backups (PL-11, slice A6b)
 PostgreSQL archives every WAL file (at least every 5 minutes) to `/var/lib/medhanta/archive/wal`. Cron on the server:
 ```

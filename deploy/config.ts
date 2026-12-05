@@ -31,6 +31,11 @@ const configSchema = z.object({
   }),
   proxy: z.enum(['caddy', 'external']).default('caddy'), // external: the host's own proxy owns 80/443 (compose.external.yml)
   db_port: z.number().int().min(1024).max(65535).default(5432), // host port of the database server, 127.0.0.1 only (D-18)
+  // A second install on the same server (e.g. "plant" next to the demo): its own Compose project, state, release and
+  // archive folders, host ports (+100) and Caddy snippet (instancePaths). No instance = the server's main install.
+  instance: z.string().regex(/^[a-z][a-z0-9]*$/).optional(),
+  // Demo only: the whole install runs on a moved clock (deploy/compose.simulation.yml, deploy/sim-clock.cjs).
+  simulation_clock: z.boolean().default(false),
   // Two-step sign-in (authenticator app) is optional for everyone; these must use it: "all" or permission codes
   // (core.people.manage, truebatch.master.approve, ...). Empty = optional for all. Each change is a config change (PL-10).
   mfa_required: z.array(z.union([z.literal('all'), z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)])).default([]),
@@ -116,10 +121,50 @@ export const allProducts = () =>
 export const productLogin = (p: string) => `${p}_app`;
 export const outsideLogin = (n: string) => `ext_${n}`;
 
+/**
+ * Where an install lives on its server. The main install (no "instance"): Compose project medhanta, /var/lib/medhanta,
+ * /opt/medhanta, the ports of deploy/compose.external.yml. An instance <i>: project medhanta-<i>, /var/lib/medhanta-<i>,
+ * /opt/medhanta-<i>, ports +100 and snippet security_headers_<i>, so it shares nothing with the main install.
+ * One instance per server (the port offset is fixed).
+ */
+export function instancePaths(config: Pick<Config, 'instance'>) {
+  const i = config.instance, base = i ? `/var/lib/medhanta-${i}` : '/var/lib/medhanta';
+  return {
+    project: i ? `medhanta-${i}` : 'medhanta',
+    state: `${base}/state`, archive: `${base}/archive`, clock: `${base}/clock`,
+    home: i ? `/opt/medhanta-${i}` : '/opt/medhanta',
+    portOffset: i ? 100 : 0,
+    snippet: i ? `security_headers_${i}` : 'security_headers',
+  };
+}
+
+/**
+ * Apply runs only with the shell settings of the config's own install, so an instance's apply can never recreate the
+ * main install's containers (or the other way round). An instance needs all of them set (deploy/instance.sh does it);
+ * the main install needs none that point at an instance.
+ */
+export function instanceEnvProblems(config: Pick<Config, 'instance'>, env: Record<string, string | undefined>): string[] {
+  const want = instancePaths(config), problems: string[] = [];
+  const vars: [string, string][] = [['COMPOSE_PROJECT_NAME', want.project], ['MEDHANTA_STATE', want.state],
+    ['MEDHANTA_ARCHIVE', want.archive], ['MEDHANTA_HOME', want.home]];
+  for (const [k, v] of vars) {
+    const have = env[k];
+    // The main install: unset or its own value; only the state folder may be elsewhere (development), never an instance's.
+    const ok = config.instance ? have === v
+      : have === undefined || have === v || (k === 'MEDHANTA_STATE' && !have.startsWith('/var/lib/medhanta-'));
+    if (!ok) problems.push(`${k} is ${have === undefined ? 'not set' : `"${have}"`}; this config's install needs "${v}"`);
+  }
+  return problems;
+}
+
 /** Checks a config (and its secrets): every reader and provider is licensed, every login has its secrets. */
 export function checkConfig(raw: unknown, rawSecrets?: unknown): { config: Config; secrets?: Secrets } {
   const config = configSchema.parse(raw);
   const problems: string[] = [];
+  if (config.instance && config.proxy !== 'external') problems.push('an instance needs "proxy: external" (the main install or the host owns 80/443)');
+  // The moved clock writes made-up dates into every record: never at a real customer (a test name on sslip.io only).
+  if (config.simulation_clock && !(/^(demo|plant)/.test(config.customer) && config.domain.endsWith('.sslip.io')))
+    problems.push('simulation_clock is only for a demo (customer demo* or plant* on a .sslip.io domain)');
   if (!config.offline && !(config.host && config.host_key)) problems.push('an online site needs host and host_key');
   const licensed = new Set(config.licences);
   const providers = new Set(['master_data', 'identity', ...config.licences.map((p) => manifest(p).database)]);

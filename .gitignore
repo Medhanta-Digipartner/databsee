@@ -3,3 +3,4 @@ deploy/secrets/
 deploy/.env
 dist/
 node_modules
+deploy/compose.instance.yml

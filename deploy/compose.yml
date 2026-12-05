@@ -36,7 +36,7 @@ services:
     ports: ["127.0.0.1:${MEDHANTA_PG_PORT:-5432}:5432"]   # for apply.ts on the host only; db_port in the config (D-18)
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - /var/lib/medhanta/archive:/archive
+      - ${MEDHANTA_ARCHIVE:-/var/lib/medhanta/archive}:/archive   # an instance has its own: WAL file names would clash
       - pgtls:/tls
       - pgca:/tls-ca
     healthcheck:
