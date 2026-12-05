@@ -11,7 +11,7 @@ backup:
   path: /var/lib/medhanta-plant/offsite # copy stays on this server (demo only)
   allow_unencrypted: true # demo only
 change_ref: PLANT-SIM-001
-reason: "Demo plant on v1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells"
+reason: "Demo plant on v1.28.37: audit_reader reads the capsule, injectable and packing editions"
 proxy: external # the host's Caddy owns 80/443
 db_port: 5441
 licences:
@@ -549,3 +549,8 @@ outside_logins:
     truebatch: [batch_fact_v1, deviation_note_v1, equipment_use_v1]
     identity: [employee_v1]
     master_data: [product_v1, room_v1, equipment_v1, instrument_v1]
+    truebatch_capsules: [batch_fact_v1, deviation_note_v1]
+    truebatch_injectables: [batch_fact_v1, deviation_note_v1]
+    truebatch_packing: [deviation_note_v1, packing_batch_v1]
+    truebatch_capsules_packing: [deviation_note_v1, packing_batch_v1]
+    truebatch_injectables_packing: [deviation_note_v1, packing_batch_v1]
