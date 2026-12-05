@@ -24,7 +24,9 @@
     "document_v1",
     "risk_v1",
     "supplier_approval_v1",
-    "capa_v1"
+    "capa_v1",
+    "capa_extension_v1",
+    "document_revision_v1"
   ],
   "reads": {
     "identity": [

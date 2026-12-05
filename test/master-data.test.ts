@@ -201,8 +201,9 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     const eq = await cols('equipment_v1');
     expect(eq.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'type', 'make', 'model', 'serial', 'room_code', 'read_at', 'data_as_of',
       'clean_hold_hours', 'dirty_hold_hours', 'pm_frequency_days', 'calibration_frequency_days', 'requalification_frequency_months', 'equipment_class',
-      'decontamination_valid_days', 'glove_test_every_days', 'sip_valid_days']);
-    expect(eq.at(-1)!.data_type).toBe('integer');
+      'decontamination_valid_days', 'glove_test_every_days', 'sip_valid_days', 'stability_chamber']);   // D-191: stability_chamber last
+    expect(eq.find((c) => c.column_name === 'sip_valid_days')!.data_type).toBe('integer');
+    expect(eq.at(-1)!.data_type).toBe('boolean');
     const pr = await cols('product_v1');
     expect(pr.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule']);
     expect(pr.find((c) => c.column_name === 'antibiotic')!.data_type).toBe('boolean');
@@ -313,6 +314,14 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
       .toEqual([{ code: code('AH'), equipment_class: 'engineering_system' }, { code: code('FP'), equipment_class: 'process' }, { code: code('LO'), equipment_class: 'laboratory' }]);
     expect(ahu && oven).toBeTruthy();
     expect((await editor.call('PATCH', `/api/items/${press}`, { fields: { equipmentClass: 'utility' }, reason: 'x' })).statusCode).toBe(400);
+    // D-191: a QC laboratory item may be marked a stability chamber (found by the mark, not its name); only QC laboratory equipment.
+    const ch = await add('equipment', code('WI'), 'Walk-in 25/60', { equipmentClass: 'laboratory', stabilityChamber: true });
+    expect(ch).toBeTruthy();
+    expect((await editor.call('POST', '/api/items', { kind: 'equipment', code: code('WX'), name: 'x', fields: { stabilityChamber: true }, reason: 'r' })).statusCode).toBe(400);
+    expect((await editor.call('POST', '/api/items', { kind: 'equipment', code: code('WY'), name: 'x', fields: { equipmentClass: 'process', stabilityChamber: true }, reason: 'r' })).statusCode).toBe(400);
+    expect((await editor.call('POST', '/api/items', { kind: 'instrument', code: code('WZ'), name: 'x', fields: { stabilityChamber: true }, reason: 'r' })).statusCode).toBe(400);
+    expect((await hello`select code, stability_chamber from report.equipment_v1 where code in (${code('WI')}, ${code('LO')}, ${code('FP')}) order by code`))
+      .toEqual([{ code: code('FP'), stability_chamber: false }, { code: code('LO'), stability_chamber: false }, { code: code('WI'), stability_chamber: true }]);
     await su`select platform.set_link('hello_app', array['equipment_v1', 'instrument_v1', 'room_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
     await su.end();

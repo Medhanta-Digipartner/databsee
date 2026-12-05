@@ -32,8 +32,11 @@ export const FIELDS = {
   // D-38 (owner, 2026-11-16): an isolator's or RABS's validated sterile timings, from its qualification (days, empty = not
   // applicable): how long a passed decontamination (VHP) stays valid, and how often every glove port is tested.
   // D-69 (owner, 2026-11-17): and how long a passed SIP (steam in place) stays valid (days, empty = not applicable).
+  // D-191 (auditor views round 2): a QC laboratory equipment item may be marked a stability chamber, so readers find
+  // chambers by the mark, not by words in the name.
   equipment: z.object({ type: text, make: text, model: text, serial: text, equipmentClass: z.enum(['process', 'engineering_system', 'laboratory']).optional(), ...care,
-    decontaminationValidDays: days, gloveTestEveryDays: days, sipValidDays: days }).strict(),
+    decontaminationValidDays: days, gloveTestEveryDays: days, sipValidDays: days, stabilityChamber: z.boolean().optional() }).strict()
+    .refine((f) => !f.stabilityChamber || f.equipmentClass === 'laboratory', { message: 'A stability chamber is QC laboratory equipment: choose that category.' }),
   // D-166 (round 3, 1 Dec 2026): a balance's readability, capacity and minimum weight, in its weight unit (g or kg), from
   // its specification and qualification; optional; products that weigh (MMS dispensing) read them instead of the name.
   instrument: z.object({ type: text, make: text, model: text, serial: text, needsCalibration: z.boolean().optional(), ...care,

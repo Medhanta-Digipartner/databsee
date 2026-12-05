@@ -22,7 +22,7 @@ const CARE: [string, string, Input][] = [
 ];
 /** Each kind's own fields: [name, label, input]. */
 const FIELDS: Record<Kind, [string, string, Input][]> = {
-  equipment: [['equipmentClass', 'Category', 'eqclass'], ['type', 'Type', 'pick'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ...CARE,
+  equipment: [['equipmentClass', 'Category', 'eqclass'], ['stabilityChamber', 'Stability chamber (QC laboratory equipment)', 'check'], ['type', 'Type', 'pick'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ...CARE,
     // D-38: isolators and RABS, from their qualification.
     ['decontaminationValidDays', 'Decontamination (VHP) valid for (days, isolators and RABS)', 'number'], ['gloveTestEveryDays', 'Glove test every (days, isolators and RABS)', 'number'],
     // D-69: from its qualification.

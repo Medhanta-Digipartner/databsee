@@ -81,14 +81,16 @@ describe('PL-10 changes only through the config file, with change reference, tes
     const AUDIT_READER: Record<string, string[]> = {
       deviations: ['deviation_v1', 'deviation_detail_v1', 'capa_v1'],
       lims: ['oos_v1', 'oos_investigation_v1', 'result_v1', 'result_people_v1', 'coa_v1', 'sample_v1', 'stability_v1', 'stability_pull_v1',
-        'stability_excursion_v1', 'em_v1', 'trend_v1', 'instrument_use_v1', 'lab_item_v1', 'analyst_training_v1'],
+        'stability_excursion_v1', 'em_v1', 'trend_v1', 'instrument_use_v1', 'lab_item_v1', 'analyst_training_v1',
+        'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1'],   // D-191 round 2
       recruitment: AUDIT_RECRUITMENT,
-      qms: ['capa_v1'],
-      logbook: ['equipment_status_v1'],
+      qms: ['capa_v1', 'capa_extension_v1', 'document_v1', 'document_revision_v1'],   // D-191 round 2
+      logbook: ['equipment_v1', 'equipment_status_v1', 'calibration_v1', 'entry_v1'],   // D-191: equipment_master_id at their end (Logbook D-98)
       mms: ['lot_v1', 'lot_test_v1'],
-      truebatch: ['batch_fact_v1', 'deviation_note_v1'],
+      qual: ['qualification_v1'],   // D-191: equipment_master_id at its end (Qualification D-32)
+      truebatch: ['batch_fact_v1', 'deviation_note_v1', 'equipment_use_v1'],   // D-191: the note's decision reason, equipment_master_id
       identity: ['employee_v1'],
-      master_data: ['product_v1', 'room_v1', 'equipment_v1', 'instrument_v1'],
+      master_data: ['product_v1', 'room_v1', 'equipment_v1', 'instrument_v1'],   // D-191: equipment_v1.stability_chamber
     };
     for (const [provider, views] of Object.entries(AUDIT_READER).filter(([p]) => p !== 'master_data' && p !== 'identity'))
       expect(views.filter((v) => !manifest(provider).publishes.includes(v)), `audit_reader -> ${provider}`).toEqual([]);
@@ -381,7 +383,8 @@ describe('QMS, a product kept in its own repo (QMS D-11)', () => {
       truebatch_injectables_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_api: ['batch_fact_v1', 'material_use_v1'], qual: ['qualification_v1'],
       truebatch_capsules: ['batch_fact_v1', 'material_use_v1'], truebatch_liquids: ['batch_fact_v1', 'material_use_v1'], truebatch_capsules_packing: ['packing_batch_v1', 'material_use_v1'],   // D-109 readers round 2
       truebatch_liquids_packing: ['packing_batch_v1', 'material_use_v1'], lims: ['oos_v1', 'stability_v1', 'trend_v1'], mms: ['lot_v1'], ops: ['cpv_summary_v1'] });   // D-129 PQR reads CPV (QMS D-24)   // D-110: PQR starting materials (QMS D-22)
-    expect(manifest('qms').publishes).toEqual(['change_v1', 'document_v1', 'risk_v1', 'supplier_approval_v1', 'capa_v1']);   // change controls for TrueBatch (QMS D-16, D-28); documents in force (QMS D-19), risk register (QMS D-20); CAPAs (QMS D-23)
+    expect(manifest('qms').publishes).toEqual(['change_v1', 'document_v1', 'risk_v1', 'supplier_approval_v1', 'capa_v1',   // change controls for TrueBatch (QMS D-16, D-28); documents in force (QMS D-19), risk register (QMS D-20); CAPAs (QMS D-23)
+      'capa_extension_v1', 'document_revision_v1']);   // D-191: CAPA due-date extensions and every document revision with its dates, for the automated auditor (QMS D-29)
     // Deviations is not licensed here, so the link cannot be switched on.
     expect(() => checkConfig({ ...qms, links: { ...qms.links, qms: { ...qms.links.qms, deviations: ['capa_v1'] } } }, raw)).toThrow(/provider is not licensed/);
   });
@@ -1108,7 +1111,8 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('lims.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8120\n}');
     expect(caddyfile(config)).toContain('lims.ci.example {\n  import security_headers\n  reverse_proxy lims:3000\n}');
     expect(manifest('lims').publishes).toEqual(['coa_v1', 'result_v1', 'oos_v1', 'instrument_use_v1', 'stability_v1', 'em_v1', 'trend_v1', 'sample_v1',   // D-112: samples for MMS
-      'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1']);   // D-190: for the automated auditor
+      'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1',   // D-190: for the automated auditor
+      'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1']);   // D-191: EM excursions, trend reviews, plans; method reports; reserve samples
   });
 
   it('PL-08 every view LIMS reads is published by its provider', () => {
