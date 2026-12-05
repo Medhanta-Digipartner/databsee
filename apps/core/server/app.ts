@@ -19,6 +19,7 @@ import { hashRecoveryCode, looksLikeRecoveryCode, matchTotp, newRecoveryCodes, R
 import QRCode from 'qrcode';
 import { FailureLimiter, TOO_MANY } from './ratelimit.js';
 import { linkReport, readLink } from './links.js';
+import { simBarHtml } from './simulated.js';
 
 export interface Deps {
   sql: Sql;
@@ -31,6 +32,7 @@ export interface Deps {
   mfaRequired?: string[];          // who must use two-step sign-in: 'all' or permission codes; default POLICY.mfaRequired
   loginFailuresPerMinute?: number; // per address; default POLICY.loginFailuresPerMinute
   links?: Record<string, Sql>;  // core's own links (customer config links.core): provider database -> pool as core_app (D-75)
+  simulated?: boolean;          // a simulated demo plant (MEDHANTA_SIMULATED=1, server/simulated.ts): every screen says so
 }
 
 interface Me { id: string; login: string; fullName: string; permissions: string[]; mustChange: boolean; mfa: boolean; mfaRequired: boolean }
@@ -258,7 +260,7 @@ async function setOwnPassword(sql: Sql, me: { id: string; login: string; fullNam
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** The sign-in page a product sends people to (server-rendered: works without JavaScript), in the Medhanta look. */
-function signInPage(product: string, uid: string, o: { error?: string; login?: string; change?: boolean; reauth?: boolean }) {
+function signInPage(product: string, uid: string, o: { error?: string; login?: string; change?: boolean; reauth?: boolean; simulated?: boolean }) {
   const field = (label: string, name: string, type: string, value = '', auto = '') =>
     `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}"${auto ? ` autocomplete="${auto}"` : ''} required></label>`;
   const p = productInfo(product);
@@ -274,7 +276,7 @@ form::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;backgr
 label{display:grid;gap:5px;margin:12px 0;color:var(--muted);font-size:.88rem;font-weight:500}
 input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px}input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(232,80,15,.18)}
 button{width:100%;margin-top:10px;padding:11px 16px;border-radius:8px;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer}button:hover{background:var(--brand-dark)}
-.e{color:var(--bad);font-weight:500}.m{color:var(--muted);font-size:.9rem;margin:4px 0}footer{margin-top:16px;color:var(--muted);font-size:.8rem}</style></head><body><main>
+.e{color:var(--bad);font-weight:500}.m{color:var(--muted);font-size:.9rem;margin:4px 0}footer{margin-top:16px;color:var(--muted);font-size:.8rem}</style></head><body>${simBarHtml(!!o.simulated)}<main>
 <img class="logo" src="/brand/logo.svg" alt="Medhanta: Where Expertise Meets Intelligence">
 <form method="post" action="/interaction/${esc(uid)}/login">
 <p class="for">${esc(p.name)}</p>
@@ -430,7 +432,13 @@ export function buildApp(deps: Deps) {
     return { ok: true };
   });
 
-  app.get('/api/health', async (req) => (req.me?.permissions.includes(PEOPLE) ? { ok: true, version: process.env.MEDHANTA_VERSION ?? 'unknown' } : { ok: true }));
+  // serverTime: the screens take "now" from it (a simulated plant's clock is not the browser's); simulated: the banner.
+  app.get('/api/health', async (req) => ({
+    ok: true,
+    ...(req.me?.permissions.includes(PEOPLE) ? { version: process.env.MEDHANTA_VERSION ?? 'unknown' } : {}),
+    serverTime: new Date().toISOString(),
+    ...(deps.simulated ? { simulated: true } : {}),
+  }));
 
   app.get('/api/me', async (req) => req.me);
   // The same person, or null when signed out (no 401 on the first load before sign-in).
@@ -831,7 +839,7 @@ function mountSignOn(app: FastifyInstance, deps: Deps, settings: OidcSettings, p
     inst.get('/interaction/:uid', async (req, reply) => {
       const d = await provider.interactionDetails(req.raw, reply.raw);
       const reauth = d.prompt.name === 'login' && Boolean(d.session?.accountId);
-      return reply.type('text/html').send(signInPage(String(d.params.client_id), d.uid, { reauth }));
+      return reply.type('text/html').send(signInPage(String(d.params.client_id), d.uid, { reauth, simulated: deps.simulated }));
     });
 
     inst.post('/interaction/:uid/login', async (req, reply) => {
@@ -839,9 +847,9 @@ function mountSignOn(app: FastifyInstance, deps: Deps, settings: OidcSettings, p
       const product = String(d.params.client_id);
       const b = (req.body ?? {}) as Record<string, string>;
       const login = (b.login ?? '').trim().toLowerCase();
-      const show = (o: Parameters<typeof signInPage>[2]) => reply.type('text/html').send(signInPage(product, d.uid, { login, ...o }));
+      const show = (o: Parameters<typeof signInPage>[2]) => reply.type('text/html').send(signInPage(product, d.uid, { login, simulated: deps.simulated, ...o }));
 
-      if (waitFor(req.ip, reply)) return reply.code(429).type('text/html').send(signInPage(product, d.uid, { login, error: TOO_MANY }));
+      if (waitFor(req.ip, reply)) return reply.code(429).type('text/html').send(signInPage(product, d.uid, { login, error: TOO_MANY, simulated: deps.simulated }));
       // E-signature password re-entry (re-authentication of the person already signed in) stays password only: no code at each signature.
       const reauthing = Boolean(d.session?.accountId) && d.prompt.name === 'login';
       const r = await signOnCheck(deps, login, b.password ?? '', product, reauthing ? undefined : { code: b.code ?? '' });

@@ -87,6 +87,8 @@ a { color: var(--brand); cursor: pointer; text-underline-offset: 3px; }
 a:hover { color: var(--brand-dark); }
 
 /* Messages */
+.sim-banner { background: #7a4a0c; color: #fff; text-align: center; font-weight: 700; letter-spacing: 0.04em; padding: 4px 16px; font-size: 0.9rem; }
+@media (max-width: 600px) { .sim-banner { font-size: 0.72rem; letter-spacing: 0.02em; padding: 3px 10px; } }
 .alert { background: var(--bad); color: #fff; padding: 10px 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .alert button.plain { color: var(--bad); border-color: #fff; }
 .error { color: var(--bad); font-weight: 500; }
