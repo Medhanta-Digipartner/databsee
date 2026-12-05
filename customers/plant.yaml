@@ -3,7 +3,7 @@
 customer: plant
 instance: plant
 simulation_clock: true
-version: 1.28.36 # (1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
+version: 1.28.37 # (1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells; 1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
 domain: plant.187-126-126-5.sslip.io # test name
 offline: true # signed bundle downloaded from the apply run and applied by hand
 security_contact: it-security@plant-demo.example
@@ -11,7 +11,7 @@ backup:
   path: /var/lib/medhanta-plant/offsite # copy stays on this server (demo only)
   allow_unencrypted: true # demo only
 change_ref: PLANT-SIM-001
-reason: "Demo plant on v1.28.36: demo plant findings P-1 to P-9"
+reason: "Demo plant on v1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells"
 proxy: external # the host's Caddy owns 80/443
 db_port: 5441
 licences:
