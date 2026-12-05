@@ -35,6 +35,6 @@
     "truebatch_liquids_packing": ["material_use_v1"],
     "truebatch_api": ["material_use_v1"]
   },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/TrueBatch-Tablets", "commit": "9a2ec0a7ccf6867bce1c79596c738e4a2049a972", "dockerfile": "ops/packing.Dockerfile" },
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/TrueBatch-Tablets", "commit": "3dfb13cf99b6bc4c5ae820225eb3ae7a827a625b", "dockerfile": "ops/packing.Dockerfile" },
   "migrate": { "command": ["node", "dist/packing/migrate.js"] }
 }
