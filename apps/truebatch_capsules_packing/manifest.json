@@ -34,6 +34,6 @@
     "truebatch_liquids_packing": ["material_use_v1"],
     "truebatch_api": ["material_use_v1"]
   },
-  "source": {"repo": "https://github.com/Medhanta-Digipartner/truebatch-capsules", "commit": "fec71ec4d831e7e6f77877f736831959ad08233e", "dockerfile": "ops/packing.Dockerfile"},
+  "source": {"repo": "https://github.com/Medhanta-Digipartner/truebatch-capsules", "commit": "734e503819f1524bd255d682be6c539de4cff706", "dockerfile": "ops/packing.Dockerfile"},
   "migrate": {"command": ["node", "dist/packing/migrate.js"]}
 }

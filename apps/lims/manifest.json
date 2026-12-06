@@ -34,5 +34,5 @@
     "truebatch_liquids_packing": ["lab_request_v1", "packing_batch_v1"],
     "truebatch_injectables_packing": ["lab_request_v1", "packing_batch_v1"]
   },
-  "source": {"repo": "https://github.com/Medhanta-Digipartner/medhanta-lims", "commit": "2ec646a38a57896aa7fa7355b7f820732ad32a97"}
+  "source": {"repo": "https://github.com/Medhanta-Digipartner/medhanta-lims", "commit": "80ae6b23e56a2a1176a3ae9eee17ea1c9e12b063"}
 }
