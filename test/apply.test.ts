@@ -82,7 +82,8 @@ describe('PL-10 changes only through the config file, with change reference, tes
       deviations: ['deviation_v1', 'deviation_detail_v1', 'capa_v1'],
       lims: ['oos_v1', 'oos_investigation_v1', 'result_v1', 'result_people_v1', 'coa_v1', 'sample_v1', 'stability_v1', 'stability_pull_v1',
         'stability_excursion_v1', 'em_v1', 'trend_v1', 'instrument_use_v1', 'lab_item_v1', 'analyst_training_v1',
-        'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1'],   // D-191 round 2
+        'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1',   // D-191 round 2
+        'lab_item_use_v1'],   // D-194 round 3
       recruitment: AUDIT_RECRUITMENT,
       qms: ['capa_v1', 'capa_extension_v1', 'document_v1', 'document_revision_v1'],   // D-191 round 2
       logbook: ['equipment_v1', 'equipment_status_v1', 'calibration_v1', 'entry_v1'],   // D-191: equipment_master_id at their end (Logbook D-98)
@@ -677,7 +678,7 @@ describe('TrueBatch Tablets Packing, a second product from the TrueBatch repo (D
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8111\n}');
     expect(caddyfile(config)).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy truebatch_packing:3000\n}');
     expect(tp.links.truebatch_packing.master_data).toEqual(manifest('truebatch_packing').reads!.master_data);
-    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1']);
+    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1', 'pack_v1']);   // D-194: pack_v1
     // It reads the released bulk batches of TrueBatch Tablets only while TrueBatch is licensed and linked.
     expect(() => checkConfig({ ...tp, links: { ...tp.links, truebatch_packing: { ...tp.links.truebatch_packing, truebatch: ['batch_fact_v1'] } } }, raw))
       .toThrow(/link truebatch_packing -> truebatch: provider is not licensed/);
@@ -1057,7 +1058,7 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-capsules-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8116\n}');
     expect(caddyfile(config)).toContain('truebatch-capsules.ci.example {\n  import security_headers\n  reverse_proxy truebatch_capsules:3000\n}');
     expect(manifest('truebatch_capsules').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'batch_requirement_v1']);   // D-129 readings for CPV
-    expect(manifest('truebatch_capsules_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1']);
+    expect(manifest('truebatch_capsules_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'pack_v1']);   // D-194: pack_v1
     expect(() => checkConfig({ ...tc, licences: ['hello', 'truebatch_capsules_packing'], links: { hello: tc.links.hello, truebatch_capsules_packing: { master_data: md } } }, raw)).not.toThrow();
     expect(() => checkConfig({ ...tc, licences: ['hello'] }, raw)).toThrow(/link reader "truebatch_capsules" is not licensed/);
   });
@@ -1115,7 +1116,8 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
     expect(caddyfile(config)).toContain('lims.ci.example {\n  import security_headers\n  reverse_proxy lims:3000\n}');
     expect(manifest('lims').publishes).toEqual(['coa_v1', 'result_v1', 'oos_v1', 'instrument_use_v1', 'stability_v1', 'em_v1', 'trend_v1', 'sample_v1',   // D-112: samples for MMS
       'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1',   // D-190: for the automated auditor
-      'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1']);   // D-191: EM excursions, trend reviews, plans; method reports; reserve samples
+      'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1',   // D-191: EM excursions, trend reviews, plans; method reports; reserve samples
+      'lab_item_use_v1']);   // D-194: the lab item and lot each analysis used
   });
 
   it('PL-08 every view LIMS reads is published by its provider', () => {
