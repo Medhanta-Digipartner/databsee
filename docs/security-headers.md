@@ -17,7 +17,7 @@ sites (`proxy: external`, the demo host), the host Caddyfile is kept by hand: pu
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	}
 	@page_policy not path /cb
-	header @page_policy Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://<domain> https://*.<domain>; frame-ancestors 'none'"
+	header @page_policy Content-Security-Policy "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://<domain> https://*.<domain>; frame-ancestors 'none'"
 	@esign_window path /cb
 	header @esign_window Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://<domain> https://*.<domain>; frame-ancestors 'none'"
 }

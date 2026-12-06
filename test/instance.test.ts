@@ -1,6 +1,6 @@
 // A second install on one server ("instance") and the moved clock of a demo plant ("simulation_clock").
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ const plant = checkConfig(plantRaw).config;
 const plantEnv = { COMPOSE_PROJECT_NAME: 'medhanta-plant', MEDHANTA_STATE: '/var/lib/medhanta-plant/state',
   MEDHANTA_ARCHIVE: '/var/lib/medhanta-plant/archive', MEDHANTA_HOME: '/opt/medhanta-plant' };
 const composeServices = (file: string) =>
-  YAML.parse(readFileSync(path.join(ROOT, 'deploy', file), 'utf8')).services as Record<string, { environment?: Record<string, string>; volumes?: string[] }>;
+  YAML.parse(readFileSync(path.join(ROOT, 'deploy', file), 'utf8'), { merge: true }).services as Record<string, { environment?: Record<string, string>; volumes?: string[] }>;
 
 describe('PL-10 a second install on the same server (config "instance")', () => {
   it('PL-10 without "instance" the install is the main one, exactly as before: project medhanta, /var/lib/medhanta, /opt/medhanta, its ports', () => {
@@ -114,6 +114,18 @@ describe('PL-10 the moved clock of a demo plant (config "simulation_clock")', ()
         FAKETIME_NO_CACHE: '1', FAKETIME_DONT_FAKE_MONOTONIC: '1', FAKETIME_DISABLE_SHM: '1' });
       else expect(def.environment, s).toEqual({ MEDHANTA_SIMULATED: '1', NODE_OPTIONS: '--require=/sim-clock/sim-clock.cjs' });
     }
+    // P-11: fail closed. The database checks the clock in its entrypoint (only with MEDHANTA_SIMULATED=1) and health check;
+    // the workers start through the guard and use it as their health check.
+    const full = YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.simulation.yml'), 'utf8'), { merge: true }).services;
+    expect(full.db.healthcheck.test).toEqual(['CMD', 'sh', '/sim-clock/sim-clock-guard.sh', 'pg_isready', '-U', 'postgres']);
+    expect(full.db.entrypoint).toBeUndefined();   // compose.yml's entrypoint stays
+    expect(YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8'), { merge: true }).services.db.entrypoint[2])
+      .toMatch(/^\{ \[ "\$\$\{MEDHANTA_SIMULATED:-\}" != 1 \] \|\| sh \/sim-clock\/sim-clock-guard\.sh true; \} && /);
+    for (const w of ['ops-ml', 'historian-ml', 'historian-edge']) {
+      expect(full[w].entrypoint, w).toEqual(['sh', '/sim-clock/sim-clock-guard.sh']);
+      expect(full[w].command?.length, w).toBeGreaterThan(0);
+      expect(full[w].healthcheck.test, w).toEqual(['CMD', 'sh', '/sim-clock/sim-clock-guard.sh', 'true']);
+    }
     expect(composeFileList({ ...main, simulation_clock: false })).not.toContain(path.join(ROOT, 'deploy/compose.simulation.yml'));
     // The proxy strips the absolute expires= of cookies (dated in the simulated past), on a simulated install only.
     expect(caddyfile(plant)).toContain('\theader >Set-Cookie "(?i);\\s*expires=[^;]*" ""\n}');
@@ -142,7 +154,41 @@ describe('PL-10 the moved clock of a demo plant (config "simulation_clock")', ()
       writeFileSync(file, '2023-07-01');
       expect(node('console.log(1)').status).not.toBe(0);
       rmSync(file);
-      expect(node('console.log(1)').status).not.toBe(0);
+      const gone = node('console.log(1)');
+      expect(gone.status).toBe(78);
+      expect(gone.stderr).toMatch(/sim-clock: refused to start: cannot use .*must never fall back to the real time/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('P-11 the clock guard of the database and the workers fails closed: no readable, well-formed offset (or no clock library) -> refused with the reason', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'sim-clock-'));
+    try {
+      const file = path.join(dir, 'offset'), lib = path.join(dir, 'libfaketime.so.1');
+      const env = { PATH: process.env.PATH ?? '', SIM_CLOCK_DIR: dir, MEDHANTA_SIMULATED: '1' };
+      const guard = (e: Record<string, string> = env, ...cmd: string[]) => spawnSync('sh', [path.join(ROOT, 'deploy/sim-clock-guard.sh'), ...cmd], { encoding: 'utf8', env: e });
+      const refused = (r: ReturnType<typeof guard>, why: RegExp) => {
+        expect(r.status, r.stderr).toBe(1);
+        expect(r.stderr).toMatch(why);
+        expect(r.stderr).toContain('must never fall back to the real time');
+        expect(r.stdout).toBe('');   // the command never ran
+      };
+      refused(guard(env, 'echo', 'started'), /no offset file/);
+      writeFileSync(file, '2023-07-01\n');
+      refused(guard(env, 'echo', 'started'), /not <sign><seconds>/);
+      writeFileSync(file, '');
+      refused(guard(env, 'echo', 'started'), /is empty/);
+      writeFileSync(file, '-108000000\n');
+      refused(guard({ ...env, MEDHANTA_SIMULATED: '' }, 'echo', 'started'), /MEDHANTA_SIMULATED=1 is not set/);
+      // libfaketime preloaded: the library must be readable and read this very offset file.
+      const faked = { ...env, LD_PRELOAD: lib, FAKETIME_TIMESTAMP_FILE: file };
+      refused(guard(faked, 'echo', 'started'), /cannot read .*libfaketime/);
+      writeFileSync(lib, 'stand-in');
+      refused(guard({ ...faked, LD_PRELOAD: lib, FAKETIME_TIMESTAMP_FILE: '/elsewhere' }, 'echo', 'started'), /FAKETIME_TIMESTAMP_FILE is not/);
+      // A readable, well-formed offset: the command runs (entrypoint); "true" alone is the health check.
+      expect(guard({ PATH: env.PATH, SIM_CLOCK_DIR: dir, MEDHANTA_SIMULATED: '1' }, 'echo', 'started').stdout).toBe('started\n');
+      writeFileSync(file, '+0\r\n');
+      expect(guard(env, 'true').status).toBe(0);
+      expect(guard(env).status).toBe(0);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -163,11 +209,25 @@ describe('PL-10 the moved clock of a demo plant (config "simulation_clock")', ()
       clock('set', '2023-06-01 09:00 +05:30', '--back');
       expect(Math.abs(sim() - Date.parse('2023-06-01T03:30:00Z') / 1000)).toBeLessThan(5);
       expect(() => clock('advance', '-5h')).toThrow();
+      // P-11: the offset is 0644 whatever the caller's umask (a 0600 offset made libfaketime use the real clock).
+      execFileSync('sh', ['-c', `umask 077 && exec "$0" advance 1s`, path.join(ROOT, 'deploy/sim-clock.sh')], { stdio: 'ignore', env: { ...process.env, MEDHANTA_CLOCK: dir } });
+      expect(statSync(path.join(dir, 'offset')).mode & 0o777).toBe(0o644);
       // apply: no libfaketime yet -> refused; with it, the shim is copied in from the release.
       expect(() => prepareClock(dir)).toThrow(/libfaketime.so.1/);
       writeFileSync(path.join(dir, 'libfaketime.so.1'), 'stand-in');
+      chmodSync(path.join(dir, 'libfaketime.so.1'), 0o644);
+      // P-11: an offset or folder the services' users cannot read is refused (they would run on the real clock).
+      chmodSync(dir, 0o755);
+      chmodSync(path.join(dir, 'offset'), 0o600);
+      expect(() => prepareClock(dir)).toThrow(/offset must be readable by all \(644\): the services would run on the real clock/);
+      chmodSync(path.join(dir, 'offset'), 0o644);
+      chmodSync(dir, 0o700);
+      expect(() => prepareClock(dir)).toThrow(/must be readable and searchable by all/);
+      chmodSync(dir, 0o755);
       prepareClock(dir);
       expect(readFileSync(path.join(dir, 'sim-clock.cjs'), 'utf8')).toBe(readFileSync(path.join(ROOT, 'deploy/sim-clock.cjs'), 'utf8'));
+      expect(readFileSync(path.join(dir, 'sim-clock-guard.sh'), 'utf8')).toBe(readFileSync(path.join(ROOT, 'deploy/sim-clock-guard.sh'), 'utf8'));
+      expect(statSync(path.join(dir, 'sim-clock-guard.sh')).mode & 0o777).toBe(0o755);
       expect(process.env.MEDHANTA_CLOCK).toBe(dir);
       writeFileSync(path.join(dir, 'offset'), 'soon');
       expect(() => prepareClock(dir)).toThrow(/missing or not/);

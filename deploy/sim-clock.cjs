@@ -19,8 +19,16 @@ function read() {
   if (!/^[+-]\d+$/.test(t)) throw new Error(`sim-clock: ${FILE} must hold a sign and whole seconds (e.g. -108000000), not "${t.slice(0, 40)}"`);
   return Number(t) * 1000;
 }
-off = read();   // fails at start when the file is missing or wrong: never run on the real clock by mistake
-seen = key(fs.statSync(FILE));
+// Fails at start when the file is missing, unreadable (P-11: e.g. mode 0600 for another user) or wrong: never run on the
+// real clock by mistake. Once running, a file that cannot be read keeps the last simulated offset (offset() below).
+try {
+  off = read();
+  seen = key(fs.statSync(FILE));
+} catch (e) {
+  process.stderr.write(`sim-clock: refused to start: cannot use ${FILE} (${e && e.message}). This install runs on a simulated clock ` +
+    'and must never fall back to the real time: fix the clock folder (the offset must be readable, mode 0644).\n');
+  process.exit(78);
+}
 function key(s) { return `${s.ino}:${s.mtimeMs}:${s.size}`; }
 function offset() {
   try {

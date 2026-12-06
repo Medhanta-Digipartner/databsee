@@ -8,7 +8,7 @@
 // are switched only where they differ from the server, each switch logged in platform.link_log with the config's
 // change reference and reason (PL-02, PL-10). Migrations are additive, so a rollback leaves them in place.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
@@ -251,9 +251,11 @@ export function externalPort(service: string): number {
  * are single-page apps with one script file of their own and inline styles, so: default-src 'self'; styles may be
  * inline; images may be data: and blob:; nothing may frame the site. One page needs a small inline script: /cb in
  * a signature window hands the signing proof to the dialog that opened it, so /cb alone may run inline scripts.
+ * R13-4: script-src is set explicitly to 'self' (no eval, no inline): with it left out, every refusal was reported as
+ * "'script-src' was not explicitly set, so 'default-src' is used as a fallback".
  * The same text is in docs/security-headers.md for a host proxy that is kept by hand.
  */
-const csp = (domain: string) => "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; " +
+const csp = (domain: string) => "default-src 'self'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; " +
   "frame-src 'self' blob:; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
   // Forms post to the site itself, or to core and the products: core's sign-in answers with a redirect to the
   // product's /cb, and the browser checks form-action on every step of that redirect.
@@ -271,7 +273,7 @@ export function securityHeaders(domain: string, snippet = 'security_headers', si
 \t@page_policy not path /cb
 \theader @page_policy Content-Security-Policy "${CSP}"
 \t@esign_window path /cb
-\theader @esign_window Content-Security-Policy "${CSP.replace("default-src 'self';", "default-src 'self'; script-src 'self' 'unsafe-inline';")}"
+\theader @esign_window Content-Security-Policy "${CSP.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';")}"
 ${simulated ? SIMULATED_COOKIES : ''}}
 `;
 }
@@ -363,11 +365,18 @@ export function prepareClock(dir: string) {
   if (!existsSync(offset) || !/^[+-]\d+$/.test(readFileSync(offset, 'utf8').trim()))
     throw new Error(`simulation_clock: ${offset} is missing or not "<sign><seconds>": run deploy/sim-clock.sh set "<time>" first`);
   if (!existsSync(path.join(dir, 'libfaketime.so.1'))) throw new Error(`simulation_clock: no ${dir}/libfaketime.so.1: run deploy/sim-clock.sh init first`);
+  // P-11: the services read the folder as their own users (postgres, nobody, node): an offset only root can read made
+  // libfaketime fall back to the real clock. Refused here; the guard in each service refuses it too.
+  for (const [p, bits, what] of [[dir, 0o005, 'readable and searchable by all (755)'], [offset, 0o004, 'readable by all (644)'],
+    [path.join(dir, 'libfaketime.so.1'), 0o004, 'readable by all (644)']] as const)
+    if ((statSync(p).mode & bits) !== bits) throw new Error(`simulation_clock: ${p} must be ${what}: the services would run on the real clock`);
   process.env.MEDHANTA_CLOCK = dir;
-  const tmp = path.join(dir, '.sim-clock.cjs.new');
-  copyFileSync(path.join(ROOT, 'deploy/sim-clock.cjs'), tmp);
-  chmodSync(tmp, 0o644);   // read by the services' own users
-  renameSync(tmp, path.join(dir, 'sim-clock.cjs'));
+  for (const [from, to, mode] of [['deploy/sim-clock.cjs', 'sim-clock.cjs', 0o644], ['deploy/sim-clock-guard.sh', 'sim-clock-guard.sh', 0o755]] as const) {
+    const tmp = path.join(dir, `.${to}.new`);
+    copyFileSync(path.join(ROOT, from), tmp);
+    chmodSync(tmp, mode);   // read by the services' own users
+    renameSync(tmp, path.join(dir, to));
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

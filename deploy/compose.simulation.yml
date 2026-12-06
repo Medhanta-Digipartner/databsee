@@ -7,6 +7,11 @@
 # - Node services read it through the Date shim (/sim-clock/sim-clock.cjs, a copy of deploy/sim-clock.cjs): only Date
 #   moves; TLS, timers and the monotonic clock stay real, so https sign-on keeps working.
 # - MEDHANTA_SIMULATED=1 on every service: the shim refuses to run without it, and the products show their banner.
+# - P-11, fail closed: libfaketime quietly uses the REAL clock when it cannot read the offset (or is not loaded), so the
+#   database and the workers check first (/sim-clock/sim-clock-guard.sh, a copy of deploy/sim-clock-guard.sh): the db
+#   in its entrypoint (deploy/compose.yml, only with MEDHANTA_SIMULATED=1) and health check, the workers as their
+#   entrypoint and health check. Without a readable offset they refuse to start, or report "unhealthy", with the reason.
+#   The Node shim refuses to start without it and, once running, keeps the last simulated offset (never real time).
 # Every service of deploy/compose.yml except caddy is listed here (test/apply.test.ts checks it).
 x-faketime: &faketime
   environment:
@@ -22,11 +27,32 @@ x-node: &node
     MEDHANTA_SIMULATED: "1"
     NODE_OPTIONS: --require=/sim-clock/sim-clock.cjs
   volumes: ["${MEDHANTA_CLOCK:?MEDHANTA_CLOCK is not set}:/sim-clock:ro"]
+x-guard-health: &guard-health
+  test: ["CMD", "sh", "/sim-clock/sim-clock-guard.sh", "true"]
+  interval: 30s
 services:
-  db: *faketime
-  ops-ml: *faketime
-  historian-ml: *faketime
-  historian-edge: *faketime
+  db:
+    <<: *faketime
+    healthcheck:
+      test: ["CMD", "sh", "/sim-clock/sim-clock-guard.sh", "pg_isready", "-U", "postgres"]
+      interval: 10s
+  # The workers start through the guard. An entrypoint clears the image's default command, so it is repeated here (the
+  # CMD of each image's Dockerfile in its product repo).
+  ops-ml:
+    <<: *faketime
+    entrypoint: ["sh", "/sim-clock/sim-clock-guard.sh"]
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck: *guard-health
+  historian-ml:
+    <<: *faketime
+    entrypoint: ["sh", "/sim-clock/sim-clock-guard.sh"]
+    command: ["uvicorn", "ml.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck: *guard-health
+  historian-edge:
+    <<: *faketime
+    entrypoint: ["sh", "/sim-clock/sim-clock-guard.sh"]
+    command: ["edge/run.sh"]
+    healthcheck: *guard-health
   core: *node
   hello: *node
   logbook: *node

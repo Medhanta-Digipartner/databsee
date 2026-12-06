@@ -11,6 +11,7 @@
 #        deploy/sim-clock.sh advance <n>[s|m|h|d]  move the simulated time forward
 # The clock only moves forward: "set" to an earlier time than now is refused unless --back is given (a fresh install).
 set -euo pipefail
+umask 022   # P-11: the services read the folder as their own users; whatever the caller's umask (write() sets 0644 too)
 dir=${MEDHANTA_CLOCK:?MEDHANTA_CLOCK is not set (use deploy/instance.sh <name> clock ...)}
 file=$dir/offset
 image=${SIM_CLOCK_IMAGE:-postgres:17.11}   # the database image (Debian): its libfaketime suits it and the Debian workers
@@ -19,6 +20,8 @@ offset() { local t; t=$(tr -d '[:space:]' < "$file"); [[ "$t" =~ ^[+-][0-9]+$ ]]
 write() {   # $1 = offset in seconds
   local tmp; tmp=$(mktemp "$dir/.offset.XXXXXX")
   printf '%+d\n' "$1" > "$tmp" && chmod 644 "$tmp" && mv -f "$tmp" "$file"
+  # P-11: an offset the services cannot read made libfaketime run on the real clock: check what was written.
+  [ "$(stat -c %a "$file")" = 644 ] || { echo "sim-clock: $file is not mode 644 after writing" >&2; exit 1; }
 }
 show() {
   local off sim; off=$(offset); sim=$(( $(date +%s) + off ))

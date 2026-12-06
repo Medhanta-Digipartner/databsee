@@ -19,7 +19,9 @@ services:
     # nightly base backup and copies the archive off the server.
     # TLS for database connections: a self-signed certificate for the name "db", made once; its certificate (not the key)
     # is shared read-only (volume pgca) with any product that verifies it.
-    entrypoint: ["bash", "-c", "mkdir -p /archive/wal /archive/base && chown postgres /archive/wal /archive/base &&
+    # P-11: on a simulated install (deploy/compose.simulation.yml sets MEDHANTA_SIMULATED=1) it refuses to start unless
+    # the clock offset is readable (deploy/sim-clock-guard.sh): never PostgreSQL on the real clock by mistake.
+    entrypoint: ["bash", "-c", "{ [ \"$${MEDHANTA_SIMULATED:-}\" != 1 ] || sh /sim-clock/sim-clock-guard.sh true; } && mkdir -p /archive/wal /archive/base && chown postgres /archive/wal /archive/base &&
       if [ ! -f /tls/server.key ] || [ ! -f /tls/server.crt ]; then openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1
         -nodes -days 3650 -subj /CN=db -addext subjectAltName=DNS:db -keyout /tls/server.key.new -out /tls/server.crt.new &&
         mv /tls/server.key.new /tls/server.key && mv /tls/server.crt.new /tls/server.crt; fi &&
