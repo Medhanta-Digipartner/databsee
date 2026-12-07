@@ -10,5 +10,5 @@
   "signon": { "backchannel_logout": "/backchannel-logout" },
   "publishes": [],
   "reads": { "identity": ["employee_v1"], "master_data": ["room_v1", "equipment_v1", "product_v1"] },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste", "commit": "00d675e77983f4f8a326ee159bf9429b0bfc7449" }
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste", "commit": "e234da0d187475e201785b8ff4c3d856e014e1da" }
 }
