@@ -292,6 +292,14 @@ ${o.error ? `<p class="e" role="alert">${esc(o.error)}</p>` : ''}
 <footer>One Medhanta login for every application.</footer></main></body></html>`;
 }
 
+/** P-15: an expired or already used sign-in page (the provider no longer knows the interaction). */
+function signInExpiredPage(simulated?: boolean) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign-in page expired - Medhanta</title><style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;color:#2b2b2b}</style>
+</head><body>${simBarHtml(!!simulated)}<h1>This sign-in page has expired</h1>
+<p>A sign-in page can be used once, within 10 minutes. Go back to the application and choose Sign in again.</p></body></html>`;
+}
+
 /** True when the request path is an API path, judged on the decoded path (so %61pi, /API and backslash tricks cannot skip the gate). */
 export function isApiUrl(url: string): boolean {
   let p = url.split('?')[0]!;
@@ -343,12 +351,19 @@ export function buildApp(deps: Deps) {
     reply.setCookie(SESSION_COOKIE, sid, { path: '/', httpOnly: true, sameSite: 'strict', secure: deps.secureCookies });
   };
 
-  app.setErrorHandler((err, _req, reply) => {
+  app.setErrorHandler((err, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message });
     if (err instanceof z.ZodError) return reply.code(400).send({ error: err.issues.map((i) => i.message).join(' ') });
     const code = (err as { code?: string }).code;
     if (code === '23505') return reply.code(409).send({ error: 'Already exists.' });
     if (code === '23514' || code === '23502' || code === '23503') return reply.code(400).send({ error: 'A required value is missing or invalid.' });
+    // P-15: a sign-in page that expired (10 minutes) or was already used is not a server fault: say so in words.
+    if ((err as Error).name === 'SessionNotFound' && req.url.startsWith('/interaction/')) {
+      return reply.code(400).type('text/html; charset=utf-8').send(signInExpiredPage(deps.simulated));
+    }
+    // P-15: the cause of an internal error is logged (route pattern only: no query string, cookies or tokens).
+    const e = err as Error;
+    console.error(`core: internal error on ${req.method} ${req.routeOptions?.url ?? req.url.split('?')[0]}: ${e.stack ?? `${e.name}: ${e.message}`}`);
     reply.code(500).send({ error: 'Internal error.' });
   });
 

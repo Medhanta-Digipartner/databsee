@@ -335,6 +335,24 @@ describe('PL-01 one person per browser: core sign-in and the products\' single s
   });
 });
 
+describe('P-15 an expired or already used sign-in page', () => {
+  it('says so in words (400), not "Internal error." (500); a fresh start signs in', async () => {
+    await makeEmployee(`ssoexp${run}`, ['hello.note.read']);
+    const b = browser();
+    const { step } = await startAuth(b);
+    const page = step.action!.replace(/\/login$/, '');
+    const other = browser();                                        // no interaction cookie (another browser, or it expired)
+    for (const res of [await other.request('GET', page), await other.request('POST', step.action!, { login: `ssoexp${run}`, password: PASSWORD })]) {
+      expect(res.statusCode).toBe(400);
+      expect(res.body).toContain('This sign-in page has expired');
+    }
+    expect((await signIn(b, step.action!, { login: `ssoexp${run}`, password: PASSWORD })).code).toBeTruthy();
+    const again = await b.request('GET', page);                     // used once already
+    expect(again.statusCode).toBe(400);
+    expect(again.body).toContain('This sign-in page has expired');
+  });
+});
+
 describe('sign-in rate limit on the product sign-in page (also used by the e-signature password check)', () => {
   it('too many failed passwords from one address get a plain 429 page', async () => {
     await makeEmployee(`ssorate${run}`);
