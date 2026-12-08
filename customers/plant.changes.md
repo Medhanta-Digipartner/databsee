@@ -4,3 +4,4 @@
 | 2026-12-05 | Plant v1.28.37: audit_reader also reads the capsule, injectable and packing editions (fresh reinstall) |
 | 2026-12-06 | Plant to v1.28.38: fresh re-dated plant (setup Nov-Dec 2025, production from Jan 2026); auditor round-3 grants |
 | 2026-12-07 | Plant to v1.28.39: demo plant findings P-12 to P-19 |
+| 2026-12-08 | Plant to v1.28.40: auditor views and plant fixes P-20, P-21 |
