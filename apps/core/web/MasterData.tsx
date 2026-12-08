@@ -13,7 +13,7 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'area', label: 'Areas' }, { kind: 'equipment_type', label: 'Equipment types' },
 ];
 
-type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'decimal' | 'wunit' | 'pick';
+type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'microrisk' | 'decimal' | 'wunit' | 'pick';
 /** D-24: maintenance, cleaning and requalification parameters (empty = not applicable). */
 const CARE: [string, string, Input][] = [
   ['cleanHoldHours', 'Clean hold (hours)', 'number'], ['dirtyHoldHours', 'Dirty hold (hours)', 'number'],
@@ -37,7 +37,10 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
   product: [['kind', 'Product type', 'prodkind'], ['strength', 'Strength', 'text'], ['dosageForm', 'Dosage form', 'text'],
     ['antibiotic', 'Antibiotic (needs product-changeover cleaning)', 'check'],
     // D-125: the approved shelf life of this row (bulk or pack); TrueBatch packing reads it.
-    ['shelfLifeMonths', 'Shelf life (months)', 'number'], ['expiryRule', 'Expiry', 'expiry']],
+    ['shelfLifeMonths', 'Shelf life (months)', 'number'], ['expiryRule', 'Expiry', 'expiry'],
+    // D-199: product attributes the automatic auditor reads.
+    ['parametricRelease', 'Parametric release', 'check'], ['betaLactam', 'Beta-lactam / penicillin (needs a dedicated facility)', 'check'],
+    ['hazardous', 'Hazardous (highly potent or cytotoxic)', 'check'], ['microbialRiskCategory', 'Microbial risk', 'microrisk'], ['veterinary', 'Veterinary product', 'check']],
   area: [],
   equipment_type: [],
 };
@@ -56,6 +59,8 @@ const EQCLASS: Record<string, string> = { process: 'Process equipment', engineer
 const BASIS: Record<string, string> = { operation: 'Operation-based', frequency: 'Frequency-based' };
 /** D-125: how the expiry follows from the shelf life (the same choices as TrueBatch packing). */
 const EXPIRY_RULE: Record<string, string> = { 'month before': 'Month of manufacture + shelf life − 1', 'same month': 'Month of manufacture + shelf life' };
+/** D-199: a product's microbial risk category (supports growth, long hold). */
+const MICRO_RISK: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High' };
 
 /** A kind in words, as a field label ("Material", not "material"). */
 const KIND_WORD: Record<Kind, string> = { equipment: 'Equipment', instrument: 'Instrument', room: 'Room', material: 'Material', supplier: 'Supplier', product: 'Product', area: 'Area', equipment_type: 'Equipment type' };
@@ -69,6 +74,7 @@ function fieldText(kind: Kind, fields: Record<string, unknown>): string {
     const text = input === 'check' ? (v ? 'yes' : 'no')
       : input === 'prodkind' ? PRODUCT_KIND[String(v)] ?? String(v)
       : input === 'expiry' ? EXPIRY_RULE[String(v)] ?? String(v)
+      : input === 'microrisk' ? MICRO_RISK[String(v)] ?? String(v)
       : input === 'category' ? CATEGORY[String(v)] ?? String(v)
       : input === 'eqclass' ? EQCLASS[String(v)] ?? String(v)
       : input === 'basis' ? BASIS[String(v)] ?? String(v)
@@ -137,6 +143,10 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
         ) : input === 'expiry' ? (
           <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}>
             <option value="">Not set</option>{Object.entries(EXPIRY_RULE).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select></label>
+        ) : input === 'microrisk' ? (
+          <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}>
+            <option value="">Not set</option>{Object.entries(MICRO_RISK).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select></label>
         ) : input === 'basis' ? (
           // CO-1: chosen by the person, never preselected.

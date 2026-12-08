@@ -20,6 +20,8 @@ const months = z.number({ error: 'Months must be a whole number.' }).int('Months
 export const GRADES = ['A', 'B', 'C', 'D', 'CNC'] as const;
 // D-125: how the expiry follows from the shelf life, the same choices as TrueBatch packing.
 export const EXPIRY_RULES = ['month before', 'same month'] as const;
+// D-199: a product's microbial risk category (supports growth, long hold), for the automatic auditor.
+export const MICROBIAL_RISKS = ['low', 'medium', 'high'] as const;
 // D-166: a balance's weight figures: a number above 0 (to 9 decimals, as instrument_v1 publishes them).
 const weight = (what: string) => z.number({ error: `${what} must be a number.` }).min(0.000000001, `${what} must be more than 0.`)
   .max(999999999, `${what} is too large.`).refine((n) => Number(n.toFixed(9)) === n, `${what} has more than 9 decimals.`).optional();
@@ -69,6 +71,12 @@ export const FIELDS = {
     shelfLifeMonths: z.number({ error: 'Shelf life must be a whole number of months.' }).int('Shelf life must be a whole number of months.')
       .min(1, 'Shelf life must be 1 to 120 months.').max(120, 'Shelf life must be 1 to 120 months.').optional(),
     expiryRule: z.enum(EXPIRY_RULES, { error: 'Expiry rule must be month before, same month or empty.' }).optional(),
+    // D-199 (automatic auditor): product attributes. Empty means not set.
+    parametricRelease: z.boolean({ error: 'Parametric release must be yes or no.' }).optional(),
+    betaLactam: z.boolean({ error: 'Beta-lactam must be yes or no.' }).optional(),
+    hazardous: z.boolean({ error: 'Hazardous must be yes or no.' }).optional(),
+    microbialRiskCategory: z.enum(MICROBIAL_RISKS, { error: 'Microbial risk must be low, medium, high or empty.' }).optional(),
+    veterinary: z.boolean({ error: 'Veterinary must be yes or no.' }).optional(),
     kind: z.enum(['bulk', 'pack'], { error: 'Product type must be bulk, pack or empty.' }).optional() }).strict(),
   // D-178 (CO-4): the lists a room's area and an equipment item's type are picked from; the name is the value.
   area: z.object({}).strict(),

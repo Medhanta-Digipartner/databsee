@@ -162,7 +162,8 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     // PL-08: kind was added after data_as_of, so the view only grew (antibiotic followed it, D-69).
     const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
       where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
-    expect(cols.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule']);
+    expect(cols.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule',
+      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary']);   // D-199 last
     expect(cols.find((c) => c.column_name === 'kind')!.data_type).toBe('text');
     await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
@@ -205,7 +206,8 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     expect(eq.find((c) => c.column_name === 'sip_valid_days')!.data_type).toBe('integer');
     expect(eq.at(-1)!.data_type).toBe('boolean');
     const pr = await cols('product_v1');
-    expect(pr.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule']);
+    expect(pr.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule',
+      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary']);   // D-199 last
     expect(pr.find((c) => c.column_name === 'antibiotic')!.data_type).toBe('boolean');
     await su`select platform.set_link('hello_app', array['equipment_v1', 'product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
@@ -274,7 +276,40 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
         { code: code('SLP'), version: 2, shelf_life_months: 36, expiry_rule: 'same month' }]);
     const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
       where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
-    expect(cols.slice(-2).map((c) => [c.column_name, c.data_type])).toEqual([['shelf_life_months', 'integer'], ['expiry_rule', 'text']]);
+    expect(cols.slice(-7, -5).map((c) => [c.column_name, c.data_type])).toEqual([['shelf_life_months', 'integer'], ['expiry_rule', 'text']]);
+    await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
+    await hello.end();
+    await su.end();
+  });
+
+  it('PL-08 a product\'s parametric release, beta-lactam, hazardous, microbial risk and veterinary attributes are optional fields, read through product_v1 as last columns (D-199)', async () => {
+    const bad = (kind: string, fields: object) => editor.call('POST', '/api/items', { kind, code: code(`Q${Math.random().toString(36).slice(2, 6)}`), name: 'x', fields, reason: 'r' });
+    const pen = await add('product', code('QBL'), 'Amoxicillin capsules 250 mg', { kind: 'bulk', antibiotic: true, betaLactam: true, microbialRiskCategory: 'low' });
+    await add('product', code('QPR'), 'Water for injection 10 ml', { parametricRelease: true, hazardous: false, microbialRiskCategory: 'high', veterinary: false });
+    await add('product', code('QHZ'), 'Methotrexate tablets 2.5 mg', { hazardous: true, veterinary: true });
+    await add('product', code('QNS'), 'Old product, not set');
+    for (const f of [{ parametricRelease: 'yes' }, { betaLactam: 1 }, { hazardous: 'true' }, { veterinary: 0 }, { microbialRiskCategory: 'Low' },
+      { microbialRiskCategory: 'very high' }, { microbialRiskCategory: true }])
+      expect((await bad('product', f)).statusCode, JSON.stringify(f)).toBe(400);
+    expect((await bad('equipment', { hazardous: true })).statusCode).toBe(400);   // only products
+    expect((await bad('room', { microbialRiskCategory: 'low' })).statusCode).toBe(400);
+    // A change is a new version with its reason.
+    expect((await editor.call('PATCH', `/api/items/${pen}`, { fields: { kind: 'bulk', antibiotic: true, betaLactam: true, microbialRiskCategory: 'medium' }, reason: 'risk assessment updated' })).statusCode).toBe(200);
+    const su = postgres({ database: 'master_data', onnotice: () => {}, max: 1 });
+    await su`select platform.set_link('hello_app', array['product_v1'], true, 'CC-MD4', 'hello reads the product attributes')`;
+    await enableLogin('hello_app');
+    const hello = postgres({ database: 'master_data', username: 'hello_app', password: 'test-only', onnotice: () => {}, max: 1 });
+    expect(await hello`select code, version, antibiotic, parametric_release, beta_lactam, hazardous, microbial_risk_category, veterinary from report.product_v1
+      where code in (${code('QBL')}, ${code('QPR')}, ${code('QHZ')}, ${code('QNS')}) order by code`).toEqual([
+      { code: code('QBL'), version: 2, antibiotic: true, parametric_release: null, beta_lactam: true, hazardous: null, microbial_risk_category: 'medium', veterinary: null },
+      { code: code('QHZ'), version: 1, antibiotic: null, parametric_release: null, beta_lactam: null, hazardous: true, microbial_risk_category: null, veterinary: true },
+      { code: code('QNS'), version: 1, antibiotic: null, parametric_release: null, beta_lactam: null, hazardous: null, microbial_risk_category: null, veterinary: null },
+      { code: code('QPR'), version: 1, antibiotic: null, parametric_release: true, beta_lactam: null, hazardous: false, microbial_risk_category: 'high', veterinary: false },
+    ]);
+    const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
+      where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
+    expect(cols.slice(-5).map((c) => [c.column_name, c.data_type])).toEqual([['parametric_release', 'boolean'], ['beta_lactam', 'boolean'], ['hazardous', 'boolean'],
+      ['microbial_risk_category', 'text'], ['veterinary', 'boolean']]);
     await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
     await su.end();
