@@ -26,7 +26,11 @@
     "supplier_approval_v1",
     "capa_v1",
     "capa_extension_v1",
-    "document_revision_v1"
+    "document_revision_v1",
+    "complaint_v1",
+    "recall_v1",
+    "pqr_v1",
+    "audit_v1"
   ],
   "reads": {
     "identity": [
@@ -98,6 +102,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/qmssyst",
-    "commit": "3df45b44fcf597c4d3982bd3b92ff054b9ba655e"
+    "commit": "4043ffc954f7feca088af75507cb8df1a2b33eed"
   }
 }
