@@ -19,5 +19,5 @@
   ],
   "publishes": ["training_v1", "hire_v1", "training_matrix_v1", "training_compliance_v1"],
   "reads": { "identity": ["employee_v1", "permission_grant_v1"], "qms": ["document_v1"], "master_data": ["room_v1"] },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/recruitemensyst", "commit": "6a8cefdd44bf1c1833529e5eccc948fec1d4c4a7" }
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/recruitemensyst", "commit": "ebca96795afdeb95f2e2fc61f9399b7abe1a703e" }
 }

@@ -83,7 +83,8 @@ describe('PL-10 changes only through the config file, with change reference, tes
       lims: ['oos_v1', 'oos_investigation_v1', 'result_v1', 'result_people_v1', 'coa_v1', 'sample_v1', 'stability_v1', 'stability_pull_v1',
         'stability_excursion_v1', 'em_v1', 'trend_v1', 'instrument_use_v1', 'lab_item_v1', 'analyst_training_v1',
         'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1',   // D-191 round 2
-        'lab_item_use_v1'],   // D-194 round 3
+        'lab_item_use_v1',   // D-194 round 3
+        'stability_ongoing_answer_v1'],   // D-197: QA's on-going stability answers (round 4 item 1)
       recruitment: AUDIT_RECRUITMENT,
       qms: ['capa_v1', 'capa_extension_v1', 'document_v1', 'document_revision_v1'],   // D-191 round 2
       logbook: ['equipment_v1', 'equipment_status_v1', 'calibration_v1', 'entry_v1'],   // D-191: equipment_master_id at their end (Logbook D-98)
@@ -1117,7 +1118,8 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
     expect(manifest('lims').publishes).toEqual(['coa_v1', 'result_v1', 'oos_v1', 'instrument_use_v1', 'stability_v1', 'em_v1', 'trend_v1', 'sample_v1',   // D-112: samples for MMS
       'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1',   // D-190: for the automated auditor
       'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1',   // D-191: EM excursions, trend reviews, plans; method reports; reserve samples
-      'lab_item_use_v1']);   // D-194: the lab item and lot each analysis used
+      'lab_item_use_v1',   // D-194: the lab item and lot each analysis used
+      'stability_ongoing_answer_v1']);   // D-197: QA's answers on the on-going stability programme
   });
 
   it('PL-08 every view LIMS reads is published by its provider', () => {
