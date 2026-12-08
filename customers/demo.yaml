@@ -9,7 +9,7 @@ backup:
   path: medhanta-backups/demo-rehearsal # separate Drive folder, deleted with the demo
   allow_unencrypted: true # demo only, until the rclone crypt remote is set (D-145)
 change_ref: MED-GOLIVE-001
-reason: "Demo on v1.28.40: auditor views and plant fixes P-20, P-21"
+reason: "Demo on v1.28.40: auditor views and plant fixes P-20, P-21; audit_reader round 5 grants"
 proxy: external # the host's Caddy owns 80/443 (README "Behind the host's proxy")
 db_port: 5440 # 127.0.0.1:5432 was taken by another PostgreSQL on this server when it was set up (D-18)
 licences:
@@ -759,16 +759,17 @@ outside_logins:
   audit_reader:
     deviations: [deviation_v1, deviation_detail_v1, capa_v1]
     lims: [oos_v1, oos_investigation_v1, result_v1, result_people_v1, coa_v1, sample_v1, stability_v1, stability_pull_v1, stability_excursion_v1, em_v1, trend_v1, instrument_use_v1, lab_item_v1, analyst_training_v1, em_excursion_v1, em_trend_review_v1, em_plan_v1, method_report_v1, reserve_sample_v1, lab_item_use_v1, stability_ongoing_answer_v1]
-    recruitment: [training_v1, training_matrix_v1, training_compliance_v1]
-    qms: [capa_v1, capa_extension_v1, document_v1, document_revision_v1]
-    logbook: [equipment_v1, equipment_status_v1, calibration_v1, entry_v1]
-    mms: [lot_v1, lot_test_v1]
-    qual: [qualification_v1]
-    truebatch: [batch_fact_v1, deviation_note_v1, equipment_use_v1]
-    truebatch_injectables_packing: [deviation_note_v1, packing_batch_v1, pack_v1]
-    truebatch_capsules_packing: [deviation_note_v1, packing_batch_v1, pack_v1]
-    truebatch_packing: [deviation_note_v1, packing_batch_v1, pack_v1]
-    truebatch_injectables: [batch_fact_v1, deviation_note_v1]
-    truebatch_capsules: [batch_fact_v1, deviation_note_v1]
-    identity: [employee_v1]
-    master_data: [product_v1, room_v1, equipment_v1, instrument_v1]
+    recruitment: [training_v1, training_matrix_v1, training_compliance_v1, hire_v1]
+    qms: [capa_v1, capa_extension_v1, document_v1, document_revision_v1, change_v1, risk_v1, supplier_approval_v1]
+    logbook: [equipment_v1, equipment_status_v1, calibration_v1, entry_v1, logbook_sop_v1, overdue_v1, reliability_v1, work_order_v1]
+    mms: [lot_v1, lot_test_v1, dispense_v1, dispense_lot_pick_v1]
+    qual: [qualification_v1, cleaning_validation_v1, protocol_v1]
+    truebatch: [batch_fact_v1, deviation_note_v1, equipment_use_v1, batch_requirement_v1, lab_request_v1, material_use_v1, master_lab_field_v1, reading_v1]
+    truebatch_injectables_packing: [deviation_note_v1, packing_batch_v1, pack_v1, equipment_use_v1, lab_request_v1, material_use_v1]
+    truebatch_capsules_packing: [deviation_note_v1, packing_batch_v1, pack_v1, equipment_use_v1, lab_request_v1, material_use_v1]
+    truebatch_packing: [deviation_note_v1, packing_batch_v1, pack_v1, equipment_use_v1, lab_request_v1, material_use_v1]
+    truebatch_injectables: [batch_fact_v1, deviation_note_v1, batch_requirement_v1, equipment_use_v1, lab_request_v1, material_use_v1, master_lab_field_v1, reading_v1, steriliser_cycle_v1]
+    truebatch_capsules: [batch_fact_v1, deviation_note_v1, batch_requirement_v1, equipment_use_v1, lab_request_v1, material_use_v1, reading_v1]
+    identity: [employee_v1, permission_grant_v1]
+    master_data: [product_v1, room_v1, equipment_v1, instrument_v1, item_link_v1, material_v1, supplier_v1]
+    historian: [tag_v1, tag_hourly_v1, excursion_v1, finding_v1, batch_v1, maintenance_recommendation_v1, cpv_parameter_v1, cpv_report_v1, deviation_note_v1]
