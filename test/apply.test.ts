@@ -595,7 +595,7 @@ describe('TrueBatch Tablets, a product kept in its own repo (D-27)', () => {
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch.ci.example/cb');
     expect(tb.links.truebatch.master_data).toEqual(manifest('truebatch').reads!.master_data);
     expectEditionReads('truebatch', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims', 'ops']);   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
-    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1']);   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
+    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1']);   // D-200 auditor views round 2   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
     expect(() => checkConfig({ ...tb, links: { ...tb.links, truebatch: { ...tb.links.truebatch, deviations: ['deviation_v1'] } } }, raw))
       .toThrow(/link truebatch -> deviations: provider is not licensed/);
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8110\n}');
@@ -680,7 +680,7 @@ describe('TrueBatch Tablets Packing, a second product from the TrueBatch repo (D
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8111\n}');
     expect(caddyfile(config)).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy truebatch_packing:3000\n}');
     expect(tp.links.truebatch_packing.master_data).toEqual(manifest('truebatch_packing').reads!.master_data);
-    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1', 'pack_v1']);   // D-194: pack_v1
+    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1', 'pack_v1', 'step_signature_v1', 'master_version_v1', 'printed_material_v1', 'line_check_v1']);   // D-200 auditor views round 2   // D-194: pack_v1
     // It reads the released bulk batches of TrueBatch Tablets only while TrueBatch is licensed and linked.
     expect(() => checkConfig({ ...tp, links: { ...tp.links, truebatch_packing: { ...tp.links.truebatch_packing, truebatch: ['batch_fact_v1'] } } }, raw))
       .toThrow(/link truebatch_packing -> truebatch: provider is not licensed/);
@@ -906,7 +906,7 @@ describe('TrueBatch Injectables, its own product from its own repo (D-43)', () =
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-injectables.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8113\n}');
     expect(caddyfile(config)).toContain('truebatch-injectables.ci.example {\n  import security_headers\n  reverse_proxy truebatch_injectables:3000\n}');
     expect(ti.links.truebatch_injectables.master_data).toEqual(manifest('truebatch_injectables').reads!.master_data);
-    expect(manifest('truebatch_injectables').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'steriliser_cycle_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1']);   // D-114 cycles for the Logbook
+    expect(manifest('truebatch_injectables').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'steriliser_cycle_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'filter_integrity_v1', 'filtration_v1', 'inspection_v1']);   // D-200 auditor views round 2   // D-114 cycles for the Logbook
     expect(manifest('logbook').reads!.truebatch_injectables).toEqual(['batch_fact_v1', 'equipment_use_v1', 'steriliser_cycle_v1']);   // D-123 the Logbook reads them (Logbook D-78)
     expect(() => checkConfig({ ...ti, licences: ['hello'] }, raw)).toThrow(/link reader "truebatch_injectables" is not licensed/);
   });
@@ -1059,8 +1059,8 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-capsules.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8115\n}');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-capsules-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8116\n}');
     expect(caddyfile(config)).toContain('truebatch-capsules.ci.example {\n  import security_headers\n  reverse_proxy truebatch_capsules:3000\n}');
-    expect(manifest('truebatch_capsules').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'batch_requirement_v1']);   // D-129 readings for CPV
-    expect(manifest('truebatch_capsules_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'pack_v1']);   // D-194: pack_v1
+    expect(manifest('truebatch_capsules').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1']);   // D-200 auditor views round 2   // D-129 readings for CPV
+    expect(manifest('truebatch_capsules_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'pack_v1', 'step_signature_v1', 'master_version_v1', 'printed_material_v1', 'line_check_v1']);   // D-200 auditor views round 2   // D-194: pack_v1
     expect(() => checkConfig({ ...tc, licences: ['hello', 'truebatch_capsules_packing'], links: { hello: tc.links.hello, truebatch_capsules_packing: { master_data: md } } }, raw)).not.toThrow();
     expect(() => checkConfig({ ...tc, licences: ['hello'] }, raw)).toThrow(/link reader "truebatch_capsules" is not licensed/);
   });

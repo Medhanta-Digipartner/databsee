@@ -62,7 +62,9 @@
     "lab_request_v1",
     "reading_v1",
     "master_lab_field_v1",
-    "batch_requirement_v1"
+    "batch_requirement_v1",
+    "step_signature_v1",
+    "master_version_v1"
   ],
   "reads": {
     "master_data": ["equipment_v1", "instrument_v1", "room_v1", "material_v1", "product_v1", "item_link_v1"],
@@ -84,6 +86,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/TrueBatch-Tablets",
-    "commit": "440f1c407a60f511a2d313827f89d94972b522fc"
+    "commit": "58e5dd63d67cbe2e591ba43e3d9722d14897beab"
   }
 }

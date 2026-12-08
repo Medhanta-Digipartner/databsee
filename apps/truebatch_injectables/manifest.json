@@ -71,7 +71,12 @@
     "steriliser_cycle_v1",
     "reading_v1",
     "master_lab_field_v1",
-    "batch_requirement_v1"
+    "batch_requirement_v1",
+    "step_signature_v1",
+    "master_version_v1",
+    "filter_integrity_v1",
+    "filtration_v1",
+    "inspection_v1"
   ],
   "reads": {
     "qual": ["protocol_v1"],
@@ -93,6 +98,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-injectabless",
-    "commit": "3f7cbd4096604e37a39d160fcd072ff9dde11dd6"
+    "commit": "7f5e809b3e2e6488736a283ee11b63dba8914b7f"
   }
 }
