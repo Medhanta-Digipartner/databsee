@@ -76,7 +76,8 @@
     "master_version_v1",
     "filter_integrity_v1",
     "filtration_v1",
-    "inspection_v1"
+    "inspection_v1",
+    "batch_certification_v1"
   ],
   "reads": {
     "qual": ["protocol_v1"],
@@ -98,6 +99,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-injectabless",
-    "commit": "7f5e809b3e2e6488736a283ee11b63dba8914b7f"
+    "commit": "4f0e1b8a14db9cd4b53dca84cc52ce9b49d32a94"
   }
 }

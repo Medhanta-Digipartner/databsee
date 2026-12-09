@@ -63,7 +63,8 @@
     "reading_v1",
     "batch_requirement_v1",
     "step_signature_v1",
-    "master_version_v1"
+    "master_version_v1",
+    "batch_certification_v1"
   ],
   "reads": {
     "master_data": ["equipment_v1", "instrument_v1", "room_v1", "material_v1", "product_v1"],
@@ -84,6 +85,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/truebatch-capsules",
-    "commit": "f8ba8a905c4fbdb2ae830bde34c72c6dc6244f27"
+    "commit": "9d45cfee0c9b1c694a1ae719eb9a39b188659e0e"
   }
 }

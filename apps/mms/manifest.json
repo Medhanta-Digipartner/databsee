@@ -95,7 +95,10 @@
     "lot_v1",
     "lot_test_v1",
     "dispense_v1",
-    "dispense_lot_pick_v1"
+    "dispense_lot_pick_v1",
+    "dispatch_v1",
+    "goods_receipt_v1",
+    "lot_disposal_v1"
   ],
   "reads": {
     "master_data": [
@@ -159,6 +162,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/mater-managemen-syst",
-    "commit": "e6e5c4a7ae3dd4722cbbe1d08aed796be4842366"
+    "commit": "43db52a6af11ba1e5daff0450c4e1ca510a3b452"
   }
 }
