@@ -9,3 +9,4 @@
 | 2026-12-08 | Plant to v1.28.42: auditor views round 2 and audit_reader round 6 |
 | 2026-12-09 | Plant to v1.28.43: auditor views round 3 and audit_reader round 7 |
 | 2026-12-09 | Plant to v1.28.44: auditor views round 4, small product fields and audit_reader round 8 |
+| 2026-12-09 | Plant to v1.28.45: QMS document text by section and audit_reader round 9 |
