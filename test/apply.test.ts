@@ -390,7 +390,7 @@ describe('QMS, a product kept in its own repo (QMS D-11)', () => {
       truebatch_capsules: ['batch_fact_v1', 'material_use_v1'], truebatch_liquids: ['batch_fact_v1', 'material_use_v1'], truebatch_capsules_packing: ['packing_batch_v1', 'material_use_v1'],   // D-109 readers round 2
       truebatch_liquids_packing: ['packing_batch_v1', 'material_use_v1'], lims: ['oos_v1', 'stability_v1', 'trend_v1'], mms: ['lot_v1'], ops: ['cpv_summary_v1'] });   // D-129 PQR reads CPV (QMS D-24)   // D-110: PQR starting materials (QMS D-22)
     expect(manifest('qms').publishes).toEqual(['change_v1', 'document_v1', 'risk_v1', 'supplier_approval_v1', 'capa_v1',   // change controls for TrueBatch (QMS D-16, D-28); documents in force (QMS D-19), risk register (QMS D-20); CAPAs (QMS D-23)
-      'capa_extension_v1', 'document_revision_v1', 'complaint_v1', 'recall_v1', 'pqr_v1', 'audit_v1']);   // D-198: complaints, recalls, PQRs, audits for the auditor (QMS D-30); D-191: CAPA due-date extensions and every document revision with its dates, for the automated auditor (QMS D-29)
+      'capa_extension_v1', 'document_revision_v1', 'complaint_v1', 'recall_v1', 'pqr_v1', 'audit_v1', 'document_text_v1']);   // D-198: complaints, recalls, PQRs, audits for the auditor (QMS D-30); D-191: CAPA due-date extensions and every document revision with its dates, for the automated auditor (QMS D-29)
     // Deviations is not licensed here, so the link cannot be switched on.
     expect(() => checkConfig({ ...qms, links: { ...qms.links, qms: { ...qms.links.qms, deviations: ['capa_v1'] } } }, raw)).toThrow(/provider is not licensed/);
   });

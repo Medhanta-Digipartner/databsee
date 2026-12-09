@@ -30,7 +30,8 @@
     "complaint_v1",
     "recall_v1",
     "pqr_v1",
-    "audit_v1"
+    "audit_v1",
+    "document_text_v1"
   ],
   "reads": {
     "identity": [
@@ -102,6 +103,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/qmssyst",
-    "commit": "0269d638c0409c160293d5f11bec37ef6b67a318"
+    "commit": "2223c37f1e11436e50a7e50333cb1f9ae6baaeb2"
   }
 }
