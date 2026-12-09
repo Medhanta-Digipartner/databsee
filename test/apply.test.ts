@@ -1120,7 +1120,8 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
       'oos_investigation_v1', 'stability_pull_v1', 'stability_excursion_v1', 'result_people_v1', 'lab_item_v1', 'analyst_training_v1',   // D-190: for the automated auditor
       'em_excursion_v1', 'em_trend_review_v1', 'em_plan_v1', 'method_report_v1', 'reserve_sample_v1',   // D-191: EM excursions, trend reviews, plans; method reports; reserve samples
       'lab_item_use_v1',   // D-194: the lab item and lot each analysis used
-      'stability_ongoing_answer_v1']);   // D-197: QA's answers on the on-going stability programme
+      'stability_ongoing_answer_v1',   // D-197: QA's answers on the on-going stability programme
+      'em_sample_v1', 'utility_point_v1', 'cleanroom_zone_v1']);   // D-201: auditor views round 3 (EM sample detail, water points, cleanroom zones)
   });
 
   it('PL-08 every view LIMS reads is published by its provider', () => {

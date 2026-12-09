@@ -15,7 +15,7 @@
     {"code": "lims.demo.skip", "label": "Skip a running wait (demo installations only)"}
   ],
   "signon": {"backchannel_logout": "/backchannel-logout"},
-  "publishes": ["coa_v1", "result_v1", "oos_v1", "instrument_use_v1", "stability_v1", "em_v1", "trend_v1", "sample_v1", "oos_investigation_v1", "stability_pull_v1", "stability_excursion_v1", "result_people_v1", "lab_item_v1", "analyst_training_v1", "em_excursion_v1", "em_trend_review_v1", "em_plan_v1", "method_report_v1", "reserve_sample_v1", "lab_item_use_v1", "stability_ongoing_answer_v1"],
+  "publishes": ["coa_v1", "result_v1", "oos_v1", "instrument_use_v1", "stability_v1", "em_v1", "trend_v1", "sample_v1", "oos_investigation_v1", "stability_pull_v1", "stability_excursion_v1", "result_people_v1", "lab_item_v1", "analyst_training_v1", "em_excursion_v1", "em_trend_review_v1", "em_plan_v1", "method_report_v1", "reserve_sample_v1", "lab_item_use_v1", "stability_ongoing_answer_v1", "em_sample_v1", "utility_point_v1", "cleanroom_zone_v1"],
   "reads": {
     "master_data": ["equipment_v1", "instrument_v1", "room_v1", "material_v1", "product_v1", "supplier_v1", "item_link_v1"],
     "deviations": ["deviation_v1"],
@@ -34,5 +34,5 @@
     "truebatch_liquids_packing": ["lab_request_v1", "packing_batch_v1"],
     "truebatch_injectables_packing": ["lab_request_v1", "packing_batch_v1"]
   },
-  "source": {"repo": "https://github.com/Medhanta-Digipartner/medhanta-lims", "commit": "20bd25fc5dc856af25240ba6e1963a0d1c2685b2"}
+  "source": {"repo": "https://github.com/Medhanta-Digipartner/medhanta-lims", "commit": "4a01cf8f5065e091d36a01ee9806681dc775e4bc"}
 }
