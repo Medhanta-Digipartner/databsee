@@ -170,3 +170,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-08 | Config only on v1.28.40: audit_reader round 5 grants (QMS, TrueBatch editions, Logbook, master data, MMS, Qualification, Recruitment, identity, Historian views) |
 | 2026-12-08 | Platform release v1.28.41 (D-198): QMS auditor views and audit_reader round 5; qms=4043ffc954f7feca088af75507cb8df1a2b33eed |
 | 2026-12-08 | Platform release v1.28.42 (D-200): auditor views round 2 and audit_reader round 6; truebatch=58e5dd63d67cbe2e591ba43e3d9722d14897beab truebatch_capsules=f8ba8a905c4fbdb2ae830bde34c72c6dc6244f27 truebatch_injectables=7f5e809b3e2e6488736a283ee11b63dba8914b7f qms=8a56eb0f9fe4e6507aeb80eba1e98840c93521ec |
+| 2026-12-09 | Platform release v1.28.43 (D-201): auditor views round 3 and audit_reader round 7; qual=0d77d3ca1ebc147ff9f1fc6297d2fe5d3464a39e lims=4a01cf8f5065e091d36a01ee9806681dc775e4bc deviations=aa709b179b0c4fc5c14d626fc34530a68a79e1bf |
