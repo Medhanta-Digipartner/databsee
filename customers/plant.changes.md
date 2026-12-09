@@ -7,3 +7,4 @@
 | 2026-12-08 | Plant to v1.28.40: auditor views and plant fixes P-20, P-21 |
 | 2026-12-08 | Plant to v1.28.41: QMS auditor views and audit_reader round 5 |
 | 2026-12-08 | Plant to v1.28.42: auditor views round 2 and audit_reader round 6 |
+| 2026-12-09 | Plant to v1.28.43: auditor views round 3 and audit_reader round 7 |

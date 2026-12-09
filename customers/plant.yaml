@@ -3,7 +3,7 @@
 customer: plant
 instance: plant
 simulation_clock: true
-version: 1.28.42 # (1.28.42: auditor views round 2 and audit_reader round 6; 1.28.41: QMS auditor views and audit_reader round 5; 1.28.40: auditor views and plant fixes P-20, P-21; 1.28.39: demo plant findings P-12 to P-19; 1.28.38: fresh re-dated plant (setup Nov-Dec 2025, production from Jan 2026); auditor round-3 grants; 1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells; 1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
+version: 1.28.43 # (1.28.43: auditor views round 3 and audit_reader round 7; 1.28.42: auditor views round 2 and audit_reader round 6; 1.28.41: QMS auditor views and audit_reader round 5; 1.28.40: auditor views and plant fixes P-20, P-21; 1.28.39: demo plant findings P-12 to P-19; 1.28.38: fresh re-dated plant (setup Nov-Dec 2025, production from Jan 2026); auditor round-3 grants; 1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells; 1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
 domain: plant.187-126-126-5.sslip.io # test name
 offline: true # signed bundle downloaded from the apply run and applied by hand
 security_contact: it-security@plant-demo.example
@@ -11,7 +11,7 @@ backup:
   path: /var/lib/medhanta-plant/offsite # copy stays on this server (demo only)
   allow_unencrypted: true # demo only
 change_ref: PLANT-SIM-001
-reason: "Demo plant on v1.28.42: auditor views round 2 and audit_reader round 6"
+reason: "Demo plant on v1.28.43: auditor views round 3 and audit_reader round 7"
 proxy: external # the host's Caddy owns 80/443
 db_port: 5441
 licences:
@@ -540,12 +540,12 @@ links:
 outside_logins:
   audit_reader:
     deviations: [deviation_v1, deviation_detail_v1, capa_v1]
-    lims: [oos_v1, oos_investigation_v1, result_v1, result_people_v1, coa_v1, sample_v1, stability_v1, stability_pull_v1, stability_excursion_v1, em_v1, trend_v1, instrument_use_v1, lab_item_v1, analyst_training_v1, em_excursion_v1, em_trend_review_v1, em_plan_v1, method_report_v1, reserve_sample_v1, lab_item_use_v1, stability_ongoing_answer_v1]
+    lims: [oos_v1, oos_investigation_v1, result_v1, result_people_v1, coa_v1, sample_v1, stability_v1, stability_pull_v1, stability_excursion_v1, em_v1, trend_v1, instrument_use_v1, lab_item_v1, analyst_training_v1, em_excursion_v1, em_trend_review_v1, em_plan_v1, method_report_v1, reserve_sample_v1, lab_item_use_v1, stability_ongoing_answer_v1, em_sample_v1, utility_point_v1, cleanroom_zone_v1]
     recruitment: [training_v1, training_matrix_v1, training_compliance_v1, hire_v1]
     qms: [capa_v1, capa_extension_v1, document_v1, document_revision_v1, change_v1, risk_v1, supplier_approval_v1, complaint_v1, recall_v1, pqr_v1, audit_v1]
     logbook: [equipment_v1, equipment_status_v1, calibration_v1, entry_v1, logbook_sop_v1, overdue_v1, reliability_v1, work_order_v1]
     mms: [lot_v1, lot_test_v1, dispense_v1, dispense_lot_pick_v1]
-    qual: [qualification_v1, cleaning_validation_v1, protocol_v1]
+    qual: [qualification_v1, cleaning_validation_v1, protocol_v1, media_fill_v1, room_qualification_v1, cleaning_validation_run_v1, process_validation_v1]
     truebatch: [batch_fact_v1, deviation_note_v1, equipment_use_v1, batch_requirement_v1, lab_request_v1, material_use_v1, master_lab_field_v1, reading_v1, step_signature_v1, master_version_v1]
     identity: [employee_v1, permission_grant_v1]
     master_data: [product_v1, room_v1, equipment_v1, instrument_v1, item_link_v1, material_v1, supplier_v1]
