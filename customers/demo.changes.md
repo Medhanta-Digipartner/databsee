@@ -177,3 +177,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-10 | Platform release v1.28.47 (D-205): CLEAR round 2 fixes, viewer of closed audits and AI features (audit 7a8fbfa); |
 | 2026-12-10 | Platform release v1.28.48 (D-206): CLEAR SOP finder falls back to the sample SOPs (audit 28e51e7); |
 | 2026-12-10 | Platform release v1.28.49 (D-207): CLEAR Audit Assistant, on at the plant only (audit cd52fed); |
+| 2026-12-10 | Platform release v1.28.50 (D-208): CLEAR fresh #/login load fixed (audit 297b309); audit=297b309776abf4e28b91fb10fc66e1917a195063 |
