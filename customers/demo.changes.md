@@ -175,3 +175,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-09 | Platform release v1.28.45 (D-203): QMS document text by section and audit_reader round 9; qms=2223c37f1e11436e50a7e50333cb1f9ae6baaeb2 |
 | 2026-12-10 | Platform release v1.28.46 (D-204): CLEAR roles flow, access rules and report pages (audit ed4abf7); |
 | 2026-12-10 | Platform release v1.28.47 (D-205): CLEAR round 2 fixes, viewer of closed audits and AI features (audit 7a8fbfa); |
+| 2026-12-10 | Platform release v1.28.48 (D-206): CLEAR SOP finder falls back to the sample SOPs (audit 28e51e7); |
