@@ -11,3 +11,4 @@
 | 2026-12-09 | Plant to v1.28.44: auditor views round 4, small product fields and audit_reader round 8 |
 | 2026-12-09 | Plant to v1.28.45: QMS document text by section and audit_reader round 9 |
 | 2026-12-10 | Plant to v1.28.46: CLEAR roles flow, access rules and report pages |
+| 2026-12-10 | Plant to v1.28.47: CLEAR round 2 fixes, viewer of closed audits |

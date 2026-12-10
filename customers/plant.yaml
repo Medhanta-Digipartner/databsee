@@ -3,7 +3,7 @@
 customer: plant
 instance: plant
 simulation_clock: true
-version: 1.28.46 # (1.28.46: CLEAR roles flow, access rules and report pages; 1.28.45: QMS document text by section and audit_reader round 9; 1.28.44: auditor views round 4, small product fields and audit_reader round 8; 1.28.43: auditor views round 3 and audit_reader round 7; 1.28.42: auditor views round 2 and audit_reader round 6; 1.28.41: QMS auditor views and audit_reader round 5; 1.28.40: auditor views and plant fixes P-20, P-21; 1.28.39: demo plant findings P-12 to P-19; 1.28.38: fresh re-dated plant (setup Nov-Dec 2025, production from Jan 2026); auditor round-3 grants; 1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells; 1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
+version: 1.28.47 # (1.28.47: CLEAR round 2 fixes, viewer of closed audits; 1.28.46: CLEAR roles flow, access rules and report pages; 1.28.45: QMS document text by section and audit_reader round 9; 1.28.44: auditor views round 4, small product fields and audit_reader round 8; 1.28.43: auditor views round 3 and audit_reader round 7; 1.28.42: auditor views round 2 and audit_reader round 6; 1.28.41: QMS auditor views and audit_reader round 5; 1.28.40: auditor views and plant fixes P-20, P-21; 1.28.39: demo plant findings P-12 to P-19; 1.28.38: fresh re-dated plant (setup Nov-Dec 2025, production from Jan 2026); auditor round-3 grants; 1.28.37: fresh reinstall with auditor views, January fixes, capsules counted shells; 1.28.36: demo plant findings P-1 to P-9; plant first install on the demo plant groundwork)
 domain: plant.187-126-126-5.sslip.io # test name
 offline: true # signed bundle downloaded from the apply run and applied by hand
 security_contact: it-security@plant-demo.example
@@ -11,7 +11,7 @@ backup:
   path: /var/lib/medhanta-plant/offsite # copy stays on this server (demo only)
   allow_unencrypted: true # demo only
 change_ref: PLANT-SIM-001
-reason: "Demo plant on v1.28.46: CLEAR roles flow, access rules and report pages"
+reason: "Demo plant on v1.28.47: CLEAR round 2 fixes, viewer of closed audits"
 proxy: external # the host's Caddy owns 80/443
 db_port: 5441
 licences:
@@ -462,6 +462,8 @@ links:
       - room_v1
       - equipment_v1
       - product_v1
+    qms:
+      - document_text_v1
   lims:
     master_data:
       - equipment_v1
