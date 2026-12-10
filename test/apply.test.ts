@@ -1139,12 +1139,13 @@ describe('Medhanta LIMS, the QC laboratory system (D-91)', () => {
 });
 
 describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
-  const ac = { ...base, licences: ['hello', 'audit'], links: { hello: { master_data: ['equipment_v1'] }, audit: { identity: ['employee_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] } } };
+  const ac = { ...base, licences: ['hello', 'audit'], links: { hello: { master_data: ['equipment_v1'] }, audit: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] } } };
   const raw = { ...rawSecrets, logins: { ...rawSecrets.logins, audit_app: PW }, oidc: { ...rawSecrets.oidc, clients: { ...rawSecrets.oidc.clients, audit: 'test-only-client-secret' } } };
 
-  it('PL-01 CLEAR offers its 4 permission codes, all its own, with back-channel logout', () => {
+  it('PL-01 CLEAR offers its 5 role codes (D-204: HoD, lead auditor, audit team, final approver), all its own, with back-channel logout', () => {
     const codes = manifest('audit').permissions.map((x) => x.code);
-    expect(codes).toEqual(['audit.view', 'audit.template.edit', 'audit.audit.perform', 'audit.audit.close']);
+    expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close']);
+    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] });
     expect(manifest('audit').signon).toEqual({ backchannel_logout: '/backchannel-logout' });
   });
 
