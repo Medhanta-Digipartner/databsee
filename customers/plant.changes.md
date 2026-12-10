@@ -15,3 +15,4 @@
 | 2026-12-10 | Plant to v1.28.48: CLEAR SOP finder falls back to the sample SOPs |
 | 2026-12-10 | Plant to v1.28.49: CLEAR Audit Assistant on at the plant |
 | 2026-12-10 | Plant to v1.28.50: CLEAR fresh #/login load fixed |
+| 2026-12-10 | Plant to v1.28.51: CLEAR Audit Assistant report lists every point |
