@@ -1147,7 +1147,10 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
     expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close', 'audit.view']);
     expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'], qms: ['document_text_v1'] });
     // D-205: the AI features reach the CLEAR AI bridge on the host through a mounted unix socket folder, never a port
-    expect(readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8')).toContain('    volumes: ["/run/clear-ai:/run/clear-ai"]');
+    const cmp = readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8');
+    expect(cmp).toContain('      - "/run/clear-ai:/run/clear-ai"');
+    // D-207: the Audit Assistant token of this installation only (folder per Compose project, read-only; empty folder = none)
+    expect(cmp).toContain('      - "/etc/clear-ai/instances/${COMPOSE_PROJECT_NAME:-medhanta}:/run/clear-ai-token:ro"');
     expect(manifest('audit').signon).toEqual({ backchannel_logout: '/backchannel-logout' });
   });
 

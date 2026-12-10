@@ -280,7 +280,11 @@ services:
     profiles: [audit]
     env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/audit.env
     environment: { PORT: "3000" }
-    volumes: ["/run/clear-ai:/run/clear-ai"]   # D-205: the CLEAR AI bridge's unix socket on the host (no port); used only when env.audit.AI_ENGINE_URL is set
+    volumes:
+      - "/run/clear-ai:/run/clear-ai"   # D-205: the CLEAR AI bridge's unix socket on the host (no port); used only when env.audit.AI_ENGINE_URL is set
+      # D-207: this installation's own Audit Assistant token folder (read-only; env.audit.AI_AUTO_TOKEN_FILE names a file in it),
+      # one folder per Compose project, so one installation never sees another's token; an empty folder = no token
+      - "/etc/clear-ai/instances/${COMPOSE_PROJECT_NAME:-medhanta}:/run/clear-ai-token:ro"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
