@@ -1142,10 +1142,12 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
   const ac = { ...base, licences: ['hello', 'audit'], links: { hello: { master_data: ['equipment_v1'] }, audit: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] } } };
   const raw = { ...rawSecrets, logins: { ...rawSecrets.logins, audit_app: PW }, oidc: { ...rawSecrets.oidc, clients: { ...rawSecrets.oidc.clients, audit: 'test-only-client-secret' } } };
 
-  it('PL-01 CLEAR offers its 5 role codes (D-204: HoD, lead auditor, audit team, final approver), all its own, with back-channel logout', () => {
+  it('PL-01 CLEAR offers its 6 role codes (D-204: HoD, lead auditor, audit team, final approver; D-205: viewer of closed audits), all its own, with back-channel logout', () => {
     const codes = manifest('audit').permissions.map((x) => x.code);
-    expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close']);
-    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] });
+    expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close', 'audit.view']);
+    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'], qms: ['document_text_v1'] });
+    // D-205: the AI features reach the CLEAR AI bridge on the host through a mounted unix socket folder, never a port
+    expect(readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8')).toContain('    volumes: ["/run/clear-ai:/run/clear-ai"]');
     expect(manifest('audit').signon).toEqual({ backchannel_logout: '/backchannel-logout' });
   });
 

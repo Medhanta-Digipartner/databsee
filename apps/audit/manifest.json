@@ -21,6 +21,10 @@
     {
       "code": "audit.audit.close",
       "label": "Final approver: approve or reject the closure of audits"
+    },
+    {
+      "code": "audit.view",
+      "label": "View closed audits"
     }
   ],
   "signon": {
@@ -36,10 +40,13 @@
       "room_v1",
       "equipment_v1",
       "product_v1"
+    ],
+    "qms": [
+      "document_text_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste",
-    "commit": "ed4abf77eefbcdfe0bcf22442afbb9caa3ae37b6"
+    "commit": "7a8fbfae54b59d775d43b322ca3a0e5296746d76"
   }
 }

@@ -280,6 +280,7 @@ services:
     profiles: [audit]
     env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/audit.env
     environment: { PORT: "3000" }
+    volumes: ["/run/clear-ai:/run/clear-ai"]   # D-205: the CLEAR AI bridge's unix socket on the host (no port); used only when env.audit.AI_ENGINE_URL is set
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
