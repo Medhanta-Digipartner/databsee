@@ -18,3 +18,4 @@
 | 2026-12-10 | Plant to v1.28.51: CLEAR Audit Assistant report lists every point |
 | 2026-12-13 | Plant to v1.28.52: CLEAR lead auditor assigns the team and starts the audit |
 | 2026-12-13 | Plant to v1.28.53: CLEAR lead auditor's Finalise creates the audit |
+| 2026-12-13 | Plant to v1.28.54: CLEAR remove whole area |
