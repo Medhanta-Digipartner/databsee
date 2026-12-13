@@ -182,3 +182,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-13 | Platform release v1.28.52 (D-210): CLEAR lead auditor assigns the team and starts the audit (audit aef046b); audit=aef046bb00d90f4c1a7052cdf81de1bc918ea33e |
 | 2026-12-13 | Platform release v1.28.53 (D-211): CLEAR lead auditor's Finalise creates the audit (audit a82ba8c); audit=a82ba8cdc6a8662fdbabfda2106ac7acd17a486a |
 | 2026-12-13 | Platform release v1.28.54 (D-212): CLEAR remove whole area (audit ecc055a); audit=ecc055a0d89a39215f051d91657eb0d4b2d0dd37 |
+| 2026-12-13 | Platform release v1.28.55 (D-213): CLEAR clauses-mode template fix (audit 32e944f); audit=32e944ffe27950353dad137666194dbf0aeaccba |
