@@ -179,3 +179,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-10 | Platform release v1.28.49 (D-207): CLEAR Audit Assistant, on at the plant only (audit cd52fed); |
 | 2026-12-10 | Platform release v1.28.50 (D-208): CLEAR fresh #/login load fixed (audit 297b309); audit=297b309776abf4e28b91fb10fc66e1917a195063 |
 | 2026-12-10 | Platform release v1.28.51 (D-209): CLEAR Audit Assistant report lists every point (audit 00f3a98); audit=00f3a98371ad478cc71fcbf714a0dfd1fe57daef |
+| 2026-12-13 | Platform release v1.28.52 (D-210): CLEAR lead auditor assigns the team and starts the audit (audit aef046b); audit=aef046bb00d90f4c1a7052cdf81de1bc918ea33e |
