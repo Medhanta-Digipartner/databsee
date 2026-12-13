@@ -16,3 +16,4 @@
 | 2026-12-10 | Plant to v1.28.49: CLEAR Audit Assistant on at the plant |
 | 2026-12-10 | Plant to v1.28.50: CLEAR fresh #/login load fixed |
 | 2026-12-10 | Plant to v1.28.51: CLEAR Audit Assistant report lists every point |
+| 2026-12-13 | Plant to v1.28.52: CLEAR lead auditor assigns the team and starts the audit |
