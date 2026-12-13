@@ -4,11 +4,11 @@
   "permissions": [
     {
       "code": "audit.template.setup",
-      "label": "HoD: make template shells, start audits, assign areas, re-open audits"
+      "label": "HoD: make template shells, create audits and pick their lead auditor, re-open audits"
     },
     {
       "code": "audit.template.finalise",
-      "label": "Lead auditor: set the points of templates handed to him, finalise them, assign his audits"
+      "label": "Lead auditor: set the points of templates handed to him, finalise them; assign the team of his audits and start them"
     },
     {
       "code": "audit.audit.perform",
@@ -47,6 +47,6 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste",
-    "commit": "00f3a98371ad478cc71fcbf714a0dfd1fe57daef"
+    "commit": "aef046bb00d90f4c1a7052cdf81de1bc918ea33e"
   }
 }
