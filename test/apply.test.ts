@@ -388,7 +388,7 @@ describe('QMS, a product kept in its own repo (QMS D-11)', () => {
       truebatch: ['batch_fact_v1', 'material_use_v1'], truebatch_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_injectables: ['batch_fact_v1', 'material_use_v1'],   // QMS D-19: PQR filled from the platform; D-22 materials used
       truebatch_injectables_packing: ['packing_batch_v1', 'material_use_v1'], truebatch_api: ['batch_fact_v1', 'material_use_v1'], qual: ['qualification_v1'],
       truebatch_capsules: ['batch_fact_v1', 'material_use_v1'], truebatch_liquids: ['batch_fact_v1', 'material_use_v1'], truebatch_capsules_packing: ['packing_batch_v1', 'material_use_v1'],   // D-109 readers round 2
-      truebatch_liquids_packing: ['packing_batch_v1', 'material_use_v1'], lims: ['oos_v1', 'stability_v1', 'trend_v1'], mms: ['lot_v1'], ops: ['cpv_summary_v1'] });   // D-129 PQR reads CPV (QMS D-24)   // D-110: PQR starting materials (QMS D-22)
+      truebatch_liquids_packing: ['packing_batch_v1', 'material_use_v1'], lims: ['oos_v1', 'stability_v1', 'trend_v1'], mms: ['lot_v1'], ops: ['cpv_summary_v1'], audit: ['capa_request_v1'] });   // D-217 CAPAs sent from CLEAR   // D-129 PQR reads CPV (QMS D-24)   // D-110: PQR starting materials (QMS D-22)
     expect(manifest('qms').publishes).toEqual(['change_v1', 'document_v1', 'risk_v1', 'supplier_approval_v1', 'capa_v1',   // change controls for TrueBatch (QMS D-16, D-28); documents in force (QMS D-19), risk register (QMS D-20); CAPAs (QMS D-23)
       'capa_extension_v1', 'document_revision_v1', 'complaint_v1', 'recall_v1', 'pqr_v1', 'audit_v1', 'document_text_v1']);   // D-198: complaints, recalls, PQRs, audits for the auditor (QMS D-30); D-191: CAPA due-date extensions and every document revision with its dates, for the automated auditor (QMS D-29)
     // Deviations is not licensed here, so the link cannot be switched on.
@@ -1145,7 +1145,7 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
   it('PL-01 CLEAR offers its 6 role codes (D-204: HoD, lead auditor, audit team, final approver; D-205: viewer of closed audits), all its own, with back-channel logout', () => {
     const codes = manifest('audit').permissions.map((x) => x.code);
     expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close', 'audit.view']);
-    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'], qms: ['document_text_v1'] });
+    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'], qms: ['document_text_v1', 'capa_v1'] });   // D-217: reads back its CAPAs in QMS
     // D-205: the AI features reach the CLEAR AI bridge on the host through a mounted unix socket folder, never a port
     const cmp = readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8');
     expect(cmp).toContain('      - "/run/clear-ai:/run/clear-ai"');
@@ -1161,7 +1161,7 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
     expect(env.AUDIT_DATABASE_URL).toMatch(/^postgres:\/\/audit_app:.*@db:5432\/audit$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://audit.ci.example/cb');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('audit.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8121\n}');
-    expect(manifest('audit').publishes).toEqual([]);
+    expect(manifest('audit').publishes).toEqual(['capa_request_v1']);   // D-217: CAPAs sent to QMS, filed there by QMS
   });
 
   it('PL-10 the CLEAR image is pinned to a full commit of its repo, migrated by the default migrator', () => {
