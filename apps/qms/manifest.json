@@ -99,10 +99,13 @@
     "historian": [
       "cpv_parameter_v1",
       "cpv_report_v1"
+    ],
+    "audit": [
+      "capa_request_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/qmssyst",
-    "commit": "2223c37f1e11436e50a7e50333cb1f9ae6baaeb2"
+    "commit": "5fe2d3668cb3fa6392a5d9071dbf9b1113c69c31"
   }
 }

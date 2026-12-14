@@ -30,7 +30,9 @@
   "signon": {
     "backchannel_logout": "/backchannel-logout"
   },
-  "publishes": [],
+  "publishes": [
+    "capa_request_v1"
+  ],
   "reads": {
     "identity": [
       "employee_v1",
@@ -42,11 +44,12 @@
       "product_v1"
     ],
     "qms": [
-      "document_text_v1"
+      "document_text_v1",
+      "capa_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste",
-    "commit": "72eeaa61763f8a3494f767fcddded5335f7493a3"
+    "commit": "a11ec4b35051355a3266d4338fb888977bee134e"
   }
 }
