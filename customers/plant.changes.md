@@ -20,3 +20,4 @@
 | 2026-12-13 | Plant to v1.28.53: CLEAR lead auditor's Finalise creates the audit |
 | 2026-12-13 | Plant to v1.28.54: CLEAR remove whole area |
 | 2026-12-13 | Plant to v1.28.55: CLEAR clauses-mode template fix |
+| 2026-12-14 | Plant to v1.28.56: CLEAR UI revamp |
