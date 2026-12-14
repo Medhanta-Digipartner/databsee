@@ -25,3 +25,4 @@
 | 2026-12-14 | Plant to v1.28.58: CLEAR lead auditor mandatory and step labels |
 | 2026-12-14 | Plant to v1.28.59: CLEAR CAPAs to QMS |
 | 2026-12-14 | Plant to v1.28.60: QMS document text reader 2 |
+| 2026-12-14 | Plant to v1.28.61: CLEAR closes once all CAPAs are sent; step bar Next; QMS CAPA links |
