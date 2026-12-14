@@ -184,3 +184,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-13 | Platform release v1.28.54 (D-212): CLEAR remove whole area (audit ecc055a); audit=ecc055a0d89a39215f051d91657eb0d4b2d0dd37 |
 | 2026-12-13 | Platform release v1.28.55 (D-213): CLEAR clauses-mode template fix (audit 32e944f); audit=32e944ffe27950353dad137666194dbf0aeaccba |
 | 2026-12-14 | Platform release v1.28.56 (D-214): CLEAR UI revamp (audit c2ab22f); audit=c2ab22f25ae44bfd7bb2b0a00db5c51b4e3f4e2b |
+| 2026-12-14 | Platform release v1.28.57 (D-215): CLEAR auditor Assistant + SOP panel (audit 3979ecc); audit=3979ecc433829ef666a17136b98b6f235da33c24 |
