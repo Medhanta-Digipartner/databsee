@@ -22,3 +22,4 @@
 | 2026-12-13 | Plant to v1.28.55: CLEAR clauses-mode template fix |
 | 2026-12-14 | Plant to v1.28.56: CLEAR UI revamp |
 | 2026-12-14 | Plant to v1.28.57: CLEAR auditor Assistant and SOP finder |
+| 2026-12-14 | Plant to v1.28.58: CLEAR lead auditor mandatory and step labels |
