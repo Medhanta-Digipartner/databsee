@@ -186,3 +186,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-14 | Platform release v1.28.56 (D-214): CLEAR UI revamp (audit c2ab22f); audit=c2ab22f25ae44bfd7bb2b0a00db5c51b4e3f4e2b |
 | 2026-12-14 | Platform release v1.28.57 (D-215): CLEAR auditor Assistant + SOP panel (audit 3979ecc); audit=3979ecc433829ef666a17136b98b6f235da33c24 |
 | 2026-12-14 | Platform release v1.28.58 (D-216): CLEAR lead auditor mandatory + step labels (audit 72eeaa6); audit=72eeaa61763f8a3494f767fcddded5335f7493a3 |
+| 2026-12-14 | Platform release v1.28.59 (D-217): CLEAR CAPAs to QMS (audit a11ec4b, qms clear-capa); qms=5fe2d3668cb3fa6392a5d9071dbf9b1113c69c31 audit=a11ec4b35051355a3266d4338fb888977bee134e |
