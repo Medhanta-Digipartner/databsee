@@ -24,3 +24,4 @@
 | 2026-12-14 | Plant to v1.28.57: CLEAR auditor Assistant and SOP finder |
 | 2026-12-14 | Plant to v1.28.58: CLEAR lead auditor mandatory and step labels |
 | 2026-12-14 | Plant to v1.28.59: CLEAR CAPAs to QMS |
+| 2026-12-14 | Plant to v1.28.60: QMS document text reader 2 |
