@@ -188,3 +188,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-14 | Platform release v1.28.58 (D-216): CLEAR lead auditor mandatory + step labels (audit 72eeaa6); audit=72eeaa61763f8a3494f767fcddded5335f7493a3 |
 | 2026-12-14 | Platform release v1.28.59 (D-217): CLEAR CAPAs to QMS (audit a11ec4b, qms clear-capa); qms=5fe2d3668cb3fa6392a5d9071dbf9b1113c69c31 audit=a11ec4b35051355a3266d4338fb888977bee134e |
 | 2026-12-14 | Platform release v1.28.60 (D-218): QMS document text reader 2 (qms sop-headings); qms=36aecb3e5b5306aa22a2e3229786bbe64ef14396 |
+| 2026-12-14 | Platform release v1.28.61 (D-219): CLEAR closes once all CAPAs are sent; step bar Next; QMS CAPA links (audit 04a42fb, qms capa-number-link); qms=6c5cb4c48c9ddd9b8e4e4cef7006c7b1a88a0a54 audit=04a42fbd0350f8401da344fa3383957304eb57e3 |
