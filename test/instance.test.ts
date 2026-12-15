@@ -106,7 +106,7 @@ describe('PL-10 the moved clock of a demo plant (config "simulation_clock")', ()
     const all = Object.keys(composeServices('compose.yml')).filter((s) => s !== 'caddy');
     const sim = composeServices('compose.simulation.yml');
     expect(Object.keys(sim).sort()).toEqual(all.sort());
-    const faked = ['db', 'ops-ml', 'historian-ml', 'historian-edge'];
+    const faked = ['db', 'ops-ml', 'historian-ml', 'historian-edge', 'logbook-ml', 'logbook-edge'];
     for (const [s, def] of Object.entries(sim)) {
       expect(def.environment?.MEDHANTA_SIMULATED, s).toBe('1');
       expect(def.volumes, s).toEqual(['${MEDHANTA_CLOCK:?MEDHANTA_CLOCK is not set}:/sim-clock:ro']);
@@ -121,7 +121,7 @@ describe('PL-10 the moved clock of a demo plant (config "simulation_clock")', ()
     expect(full.db.entrypoint).toBeUndefined();   // compose.yml's entrypoint stays
     expect(YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8'), { merge: true }).services.db.entrypoint[2])
       .toMatch(/^\{ \[ "\$\$\{MEDHANTA_SIMULATED:-\}" != 1 \] \|\| sh \/sim-clock\/sim-clock-guard\.sh true; \} && /);
-    for (const w of ['ops-ml', 'historian-ml', 'historian-edge']) {
+    for (const w of ['ops-ml', 'historian-ml', 'historian-edge', 'logbook-ml', 'logbook-edge']) {
       expect(full[w].entrypoint, w).toEqual(['sh', '/sim-clock/sim-clock-guard.sh']);
       expect(full[w].command?.length, w).toBeGreaterThan(0);
       expect(full[w].healthcheck.test, w).toEqual(['CMD', 'sh', '/sim-clock/sim-clock-guard.sh', 'true']);

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 import { migrate } from '../db/migrate.js';
 import { applyConfig, caddyfile, SECURITY_HEADERS, dbPortEnv, externalPort, imageTags, loadPermissions, migrateRun, productEnv, productHost, type Runtime } from '../deploy/apply.js';
 import { allProducts, checkConfig, checkManifest, manifest, readYaml, ROOT, type Manifest } from '../deploy/config.js';
@@ -319,7 +320,23 @@ describe('PL-08 the Logbook, a product kept in its own repo (D-29)', () => {
     expect(env.OIDC_REDIRECT_URI).toBe('https://logbook.ci.example/cb');
     expect(productEnv(config, s!, 'hello')).not.toHaveProperty('GEMINI_API_KEY');
     // Item status for TrueBatch (Logbook D-45, D-28).
-    expect(manifest('logbook').publishes).toEqual(['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1', 'equipment_status_v1', 'reliability_v1', 'work_order_v1']);
+    expect(manifest('logbook').publishes).toEqual(['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1', 'equipment_status_v1', 'reliability_v1', 'work_order_v1',
+      'maintenance_recommendation_v1']);
+    // Logbook D-101: predictive maintenance on its own machine data runs the Historian's worker images (bundled at the
+    // Historian's pin even when the Historian is not licensed), in services of its own on internal networks.
+    expect(manifest('logbook').workers_from).toBe('historian');
+    expect(manifest('logbook').permissions.map((x) => x.code)).toContain('logbook.maintenance.decide');
+    const bundle = readFileSync(path.join(ROOT, 'deploy/bundle.sh'), 'utf8');
+    expect(bundle).toContain(`jq -r '.workers_from // empty'`);
+    expect(bundle).toContain('smoke "medhanta/$p-edge:$commit" "import edge.collector');
+    const c = YAML.parse(readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8'), { merge: true });
+    expect(c.services['logbook-ml']).toMatchObject({ image: 'medhanta/historian-ml:${HISTORIAN_COMMIT:-none}', profiles: ['logbook'], networks: ['logbook-ml'] });
+    expect(c.services['logbook-edge']).toMatchObject({ image: 'medhanta/historian-edge:${HISTORIAN_COMMIT:-none}', profiles: ['logbook'], networks: ['logbook-edge'] });
+    expect(c.services['logbook-edge'].env_file).toBeUndefined();
+    expect(c.networks['logbook-ml']).toEqual({ internal: true });
+    expect(c.networks['logbook-edge']).toEqual({ internal: true });
+    expect(c.services.logbook.environment).toMatchObject({ ML_URL: 'http://logbook-ml:8000', EDGE_SHARE: '/edge-share' });
+    expect(() => checkManifest({ ...manifest('logbook'), workers_from: 'logbook' }, 'logbook')).toThrow(/workers_from/);
   });
 
   it('PL-10 its image is pinned to a full commit; its extra settings do not stop a config that does not license it', () => {

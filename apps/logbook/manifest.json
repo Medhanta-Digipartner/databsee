@@ -101,6 +101,10 @@
     {
       "code": "logbook.workorder.close",
       "label": "Close engineering work orders (second person, e-signature)"
+    },
+    {
+      "code": "logbook.maintenance.decide",
+      "label": "Plan or dismiss predictive maintenance recommendations, approve wear watches"
     }
   ],
   "signon": {
@@ -114,7 +118,8 @@
     "overdue_v1",
     "equipment_status_v1",
     "reliability_v1",
-    "work_order_v1"
+    "work_order_v1",
+    "maintenance_recommendation_v1"
   ],
   "reads": {
     "master_data": [
@@ -182,6 +187,7 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/maglesT-pharma-logbook",
-    "commit": "3121c99996a7ebd9cfb3cf48188d5ed7a554f139"
-  }
+    "commit": "9b9018959af344d5181fc4cda0bd89411d72e9a5"
+  },
+  "workers_from": "historian"
 }

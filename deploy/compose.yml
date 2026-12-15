@@ -60,13 +60,33 @@ services:
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
+      logbook-ml: { condition: service_started }
+      logbook-edge: { condition: service_started }
     profiles: [logbook]
     command: ["node", "dist/server/index.js"]   # apply.ts runs its migrations as logbook_owner
     env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/logbook.env
-    environment: { PORT: "3000" }
+    # Logbook D-101: predictive maintenance on its own machine data when the Historian is not linked. It uses the
+    # Historian's own worker and collector images (no copy): logbook-ml analyses wear, logbook-edge reads the machines.
+    # With the Historian linked LEAD writes no collector key: logbook-edge stays idle.
+    environment: { PORT: "3000", ML_URL: "http://logbook-ml:8000", EDGE_SHARE: "/edge-share" }
+    networks: [default, logbook-ml, logbook-edge]
+    volumes: [logbook-edge-key:/edge-share]
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
+  logbook-ml:                        # Logbook D-101: the Historian's ML worker image (same commit as the Historian's pin); internal only
+    image: medhanta/historian-ml:${HISTORIAN_COMMIT:-none}
+    restart: unless-stopped
+    profiles: [logbook]
+    networks: [logbook-ml]
+  logbook-edge:                      # Logbook D-101: the Historian's collector image, reporting to LEAD (read only to machines; disk buffer).
+                                     # Idle until LEAD writes its key (LEAD alone, Historian not linked).
+    image: medhanta/historian-edge:${HISTORIAN_COMMIT:-none}
+    restart: unless-stopped
+    profiles: [logbook]
+    environment: { HISTORIAN_URL: "http://logbook:3000" }   # no env_file: it never sees the app's database settings
+    networks: [logbook-edge]
+    volumes: [logbook-edge-buffer:/data, "logbook-edge-key:/edge-share:ro"]
   mms:                               # Material Management, built from its own repo at the commit in apps/mms/manifest.json (D-55 in that repo)
     image: medhanta/mms:${MMS_COMMIT:-none}
     restart: unless-stopped
@@ -329,10 +349,14 @@ networks:
   ops-ml: { internal: true }
   historian-ml: { internal: true }
   historian-edge: { internal: true }   # on a plant, give this service a network that reaches the machines
+  logbook-ml: { internal: true }
+  logbook-edge: { internal: true }     # as historian-edge: on a plant, a network that reaches the machines
 volumes:
   pgdata:
   historian-buffer:
   historian-edge-key:
+  logbook-edge-buffer:
+  logbook-edge-key:
   pgtls:
   pgca:
   caddy:
