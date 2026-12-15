@@ -178,3 +178,36 @@ describe('D-77 D-78 logos and plant time', () => {
     expect(plantDate(null)).toBe('');
   });
 });
+
+describe('D-231 Pick from the ERP on a master-data item', () => {
+  it('PL-08 core lists the plant ERP\'s records of the item\'s kind through its link (not the SAP sandbox rows); with no link it says so', async () => {
+    await hello.query(`
+      set role hello_owner;
+      create table if not exists erp_probe (system text, kind text, code text, name text, mtype text, unit text, blocked boolean, simulated boolean);
+      delete from erp_probe;
+      insert into erp_probe values ('erp', 'material', '11000001', 'Paracetamol', 'ROH', 'KG', false, true), ('erp', 'material', '31000001', 'Paracetamol 500 mg, blister', 'FERT', 'EA', false, true),
+        ('sandbox', 'material', 'TG11', 'Trading good', 'HAWA', 'PC', false, false), ('erp', 'supplier', '100017', 'Old vendor', null, null, true, true), ('erp', 'equipment', '10000104', 'Fluid bed dryer', 'M', null, false, true);
+      create or replace view report.erp_material_v1 with (security_barrier) as select system, simulated, code as material_code, name, unit as base_unit, mtype as material_type, false as deleted from erp_probe where kind = 'material';
+      create or replace view report.erp_supplier_v1 with (security_barrier) as select system, simulated, code as supplier_code, name, false as posting_blocked, blocked as purchasing_blocked, false as deleted from erp_probe where kind = 'supplier';
+      create or replace view report.erp_equipment_v1 with (security_barrier) as select system, simulated, code as equipment_number, name, mtype as equipment_type, null::text as functional_location from erp_probe where kind = 'equipment';
+      reset role;
+      select platform.set_link('core_app', array['erp_material_v1', 'erp_supplier_v1', 'erp_equipment_v1'], true, 'CC-CORE', 'core picks ERP codes (test)');`);
+    const erp = postgres({ database: 'hello', username: 'core_app', password: 'test-only', onnotice: () => {} });
+    const withErp = buildApp({ ...t.deps, links: { erp } });
+    try {
+      await makeEmployee(`mdview${run}`, ['core.masterdata.view']);
+      const a = await signIn(withErp, `mdview${run}`);
+      const m = (await a.call('GET', '/api/erp-pick?kind=material')).json();
+      expect(m).toEqual({ state: 'on', simulated: true, rows: [{ code: '11000001', name: 'Paracetamol', note: 'ROH, KG' }, { code: '31000001', name: 'Paracetamol 500 mg, blister', note: 'FERT, EA' }] });
+      expect((await a.call('GET', '/api/erp-pick?kind=product')).json().rows.map((r: { code: string }) => r.code)).toEqual(['31000001']);
+      expect((await a.call('GET', '/api/erp-pick?kind=supplier')).json().rows).toEqual([{ code: '100017', name: 'Old vendor', note: 'purchasing blocked' }]);
+      expect((await a.call('GET', '/api/erp-pick?kind=equipment')).json().rows).toEqual([{ code: '10000104', name: 'Fluid bed dryer', note: 'M' }]);
+      expect((await a.call('GET', '/api/erp-pick?kind=room')).statusCode).toBe(400);
+      const b = await signIn(app, `mdview${run}`);   // core without the erp link
+      expect((await b.call('GET', '/api/erp-pick?kind=material')).json()).toEqual({ state: 'off', simulated: false, rows: [] });
+    } finally {
+      await hello.query(`select platform.set_link('core_app', array['erp_material_v1', 'erp_supplier_v1', 'erp_equipment_v1'], false, 'CC-CORE', 'test cleanup')`);
+      await erp.end(); await withErp.close();
+    }
+  });
+});

@@ -163,7 +163,7 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
       where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
     expect(cols.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule',
-      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary']);   // D-199 last
+      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary', 'erp_code']);   // D-199, then D-231 erp_code last
     expect(cols.find((c) => c.column_name === 'kind')!.data_type).toBe('text');
     await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
@@ -202,12 +202,12 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     const eq = await cols('equipment_v1');
     expect(eq.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'type', 'make', 'model', 'serial', 'room_code', 'read_at', 'data_as_of',
       'clean_hold_hours', 'dirty_hold_hours', 'pm_frequency_days', 'calibration_frequency_days', 'requalification_frequency_months', 'equipment_class',
-      'decontamination_valid_days', 'glove_test_every_days', 'sip_valid_days', 'stability_chamber']);   // D-191: stability_chamber last
+      'decontamination_valid_days', 'glove_test_every_days', 'sip_valid_days', 'stability_chamber', 'erp_code']);   // D-191 stability_chamber, D-231 erp_code last
     expect(eq.find((c) => c.column_name === 'sip_valid_days')!.data_type).toBe('integer');
-    expect(eq.at(-1)!.data_type).toBe('boolean');
+    expect(eq.at(-2)!.data_type).toBe('boolean');
     const pr = await cols('product_v1');
     expect(pr.map((c) => c.column_name)).toEqual(['id', 'code', 'name', 'version', 'active', 'strength', 'dosage_form', 'read_at', 'data_as_of', 'kind', 'antibiotic', 'shelf_life_months', 'expiry_rule',
-      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary']);   // D-199 last
+      'parametric_release', 'beta_lactam', 'hazardous', 'microbial_risk_category', 'veterinary', 'erp_code']);   // D-199, then D-231 erp_code last
     expect(pr.find((c) => c.column_name === 'antibiotic')!.data_type).toBe('boolean');
     await su`select platform.set_link('hello_app', array['equipment_v1', 'product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
@@ -276,7 +276,7 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
         { code: code('SLP'), version: 2, shelf_life_months: 36, expiry_rule: 'same month' }]);
     const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
       where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
-    expect(cols.slice(-7, -5).map((c) => [c.column_name, c.data_type])).toEqual([['shelf_life_months', 'integer'], ['expiry_rule', 'text']]);
+    expect(cols.slice(-8, -6).map((c) => [c.column_name, c.data_type])).toEqual([['shelf_life_months', 'integer'], ['expiry_rule', 'text']]);
     await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
     await su.end();
@@ -308,10 +308,33 @@ describe('PL-08 maintenance, cleaning and requalification parameters are kept on
     ]);
     const cols = await su<{ column_name: string; data_type: string }[]>`select column_name, data_type from information_schema.columns
       where table_schema = 'report' and table_name = 'product_v1' order by ordinal_position`;
-    expect(cols.slice(-5).map((c) => [c.column_name, c.data_type])).toEqual([['parametric_release', 'boolean'], ['beta_lactam', 'boolean'], ['hazardous', 'boolean'],
+    expect(cols.slice(-6, -1).map((c) => [c.column_name, c.data_type])).toEqual([['parametric_release', 'boolean'], ['beta_lactam', 'boolean'], ['hazardous', 'boolean'],
       ['microbial_risk_category', 'text'], ['veterinary', 'boolean']]);
     await su`select platform.set_link('hello_app', array['product_v1'], false, 'CC-MD4', 'cleanup')`;
     await hello.end();
+    await su.end();
+  });
+
+  it('PL-08 the ERP code of a material, product, supplier or equipment item is an optional, versioned field, read as the last column erp_code (D-231)', async () => {
+    const bad = (kind: string, fields: object) => editor.call('POST', '/api/items', { kind, code: code(`E${Math.random().toString(36).slice(2, 6)}`), name: 'x', fields, reason: 'r' });
+    const mat = await add('material', code('EM1'), 'Paracetamol', { category: 'starting', unit: 'kg', erpCode: '11000001' });
+    await add('supplier', code('ES1'), 'Deccan Molecules', { erpCode: '100004' });
+    await add('equipment', code('EE1'), 'Fluid bed dryer', { equipmentClass: 'process', erpCode: '10000104' });
+    await add('product', code('EP1'), 'Paracetamol 500 mg tablets', { kind: 'bulk', erpCode: 'MZ-FG/R10' });
+    for (const f of [{ erpCode: 'has space' }, { erpCode: '-lead' }, { erpCode: 'x'.repeat(41) }, { erpCode: 11000001 }])
+      expect((await bad('supplier', f)).statusCode, JSON.stringify(f)).toBe(400);
+    expect((await bad('room', { erpCode: '1' })).statusCode).toBe(400);   // not for rooms
+    expect((await editor.call('PATCH', `/api/items/${mat}`, { fields: { category: 'starting', unit: 'kg', erpCode: '11000002' }, reason: 'picked again from the ERP' })).statusCode).toBe(200);
+    const su = postgres({ database: 'master_data', onnotice: () => {}, max: 1 });
+    const one = async (view: string, c: string) => (await su.unsafe(`select erp_code, version from report.${view} where code = $1`, [c]))[0];
+    expect(await one('material_v1', code('EM1'))).toEqual({ erp_code: '11000002', version: 2 });
+    expect(await one('supplier_v1', code('ES1'))).toEqual({ erp_code: '100004', version: 1 });
+    expect(await one('equipment_v1', code('EE1'))).toEqual({ erp_code: '10000104', version: 1 });
+    expect(await one('product_v1', code('EP1'))).toEqual({ erp_code: 'MZ-FG/R10', version: 1 });
+    for (const v of ['material_v1', 'supplier_v1', 'equipment_v1', 'product_v1']) {
+      const [last] = await su<{ column_name: string }[]>`select column_name from information_schema.columns where table_schema = 'report' and table_name = ${v} order by ordinal_position desc limit 1`;
+      expect(last!.column_name, v).toBe('erp_code');
+    }
     await su.end();
   });
 

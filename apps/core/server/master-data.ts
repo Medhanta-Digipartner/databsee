@@ -27,6 +27,9 @@ const weight = (what: string) => z.number({ error: `${what} must be a number.` }
   .max(999999999, `${what} is too large.`).refine((n) => Number(n.toFixed(9)) === n, `${what} has more than 9 decimals.`).optional();
 /** A balance among the instruments: its type names it (Balance, Analytical balance, Platform balance, ...). */
 export const isBalance = (type: string | undefined | null) => /balance/i.test(type ?? '');
+// D-231: the ERP's own number of the item (SAP material, vendor or equipment number), picked from the ERP Connector's
+// data on the item screen ("Pick from the ERP"); empty means not set.
+export const erpCode = z.string().trim().max(40, 'ERP code: up to 40 characters.').regex(/^([A-Za-z0-9][A-Za-z0-9._\/-]*)?$/, 'ERP code: letters, digits and . _ / - only.').optional();
 const care = { cleanHoldHours: hours, dirtyHoldHours: hours, pmFrequencyDays: days, calibrationFrequencyDays: days, requalificationFrequencyMonths: months };
 /** The system checks on each kind's own fields (A11 6 / SchM 20.6: no critical batch data is entered here). */
 export const FIELDS = {
@@ -37,7 +40,7 @@ export const FIELDS = {
   // D-191 (auditor views round 2): a QC laboratory equipment item may be marked a stability chamber, so readers find
   // chambers by the mark, not by words in the name.
   equipment: z.object({ type: text, make: text, model: text, serial: text, equipmentClass: z.enum(['process', 'engineering_system', 'laboratory']).optional(), ...care,
-    decontaminationValidDays: days, gloveTestEveryDays: days, sipValidDays: days, stabilityChamber: z.boolean().optional() }).strict()
+    decontaminationValidDays: days, gloveTestEveryDays: days, sipValidDays: days, stabilityChamber: z.boolean().optional(), erpCode }).strict()
     .refine((f) => !f.stabilityChamber || f.equipmentClass === 'laboratory', { message: 'A stability chamber is QC laboratory equipment: choose that category.' }),
   // D-166 (round 3, 1 Dec 2026): a balance's readability, capacity and minimum weight, in its weight unit (g or kg), from
   // its specification and qualification; optional; products that weigh (MMS dispensing) read them instead of the name.
@@ -59,8 +62,8 @@ export const FIELDS = {
     cleanHoldHours: hours, dirtyHoldHours: hours, pmFrequencyDays: days, requalificationFrequencyMonths: months }).strict()
     .refine((f) => f.cleaningBasis !== 'frequency' || f.cleaningFrequencyHours !== undefined, { message: 'A frequency-based room needs its cleaning frequency (hours).' })
     .refine((f) => f.cleaningFrequencyHours === undefined || f.cleaningBasis === 'frequency', { message: 'Only a frequency-based room has a cleaning frequency.' }),
-  material: z.object({ category: z.enum(['starting', 'packaging', 'intermediate', 'other'], { error: 'Choose a category.' }), unit: z.string().trim().min(1, 'Unit is required.').max(20) }).strict(),
-  supplier: z.object({ address: text }).strict(),
+  material: z.object({ category: z.enum(['starting', 'packaging', 'intermediate', 'other'], { error: 'Choose a category.' }), unit: z.string().trim().min(1, 'Unit is required.').max(20), erpCode }).strict(),
+  supplier: z.object({ address: text, erpCode }).strict(),
   // D-64 (owner, 2026-11-17): a bulk product (made in TrueBatch Tablets, e.g. tablets) or a pack (finished pack, made in
   // TrueBatch Tablets Packing, e.g. blister 10 x 10), so the designers offer only the right ones. Empty means not set.
   // D-69 (owner, 2026-11-17): antibiotic, the product needs product-changeover cleaning. Empty means not set.
@@ -77,7 +80,7 @@ export const FIELDS = {
     hazardous: z.boolean({ error: 'Hazardous must be yes or no.' }).optional(),
     microbialRiskCategory: z.enum(MICROBIAL_RISKS, { error: 'Microbial risk must be low, medium, high or empty.' }).optional(),
     veterinary: z.boolean({ error: 'Veterinary must be yes or no.' }).optional(),
-    kind: z.enum(['bulk', 'pack'], { error: 'Product type must be bulk, pack or empty.' }).optional() }).strict(),
+    kind: z.enum(['bulk', 'pack'], { error: 'Product type must be bulk, pack or empty.' }).optional(), erpCode }).strict(),
   // D-178 (CO-4): the lists a room's area and an equipment item's type are picked from; the name is the value.
   area: z.object({}).strict(),
   equipment_type: z.object({}).strict(),

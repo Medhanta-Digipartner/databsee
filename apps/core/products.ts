@@ -30,7 +30,7 @@ export const productInfo = (p: string): ProductInfo =>
   PRODUCTS[p] ?? { name: p.charAt(0).toUpperCase() + p.slice(1), tagline: '', initials: p.slice(0, 2).toUpperCase() };
 
 /** The databases core itself reads through a platform link (customer config `links.core`), with their views. */
-export const CORE_READS: Record<string, string[]> = { recruitment: ['hire_v1', 'training_v1'] };
+export const CORE_READS: Record<string, string[]> = { recruitment: ['hire_v1', 'training_v1'], erp: ['erp_material_v1', 'erp_supplier_v1', 'erp_equipment_v1'] };   // erp: D-231 Pick from the ERP
 
 /** A database's name as people see it. */
 export const databaseName = (db: string): string =>

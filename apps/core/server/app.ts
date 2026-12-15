@@ -602,6 +602,28 @@ export function buildApp(deps: Deps) {
     };
   });
 
+  // D-231: "Pick from the ERP" on a master-data item: the ERP Connector's records of that kind (report.erp_*_v1, the
+  // plant's ERP only, not SAP's API sandbox), read only through core's link; the ERP number goes into the item's erpCode
+  // with the usual reason and version. Null-safe: with the link off the screen says so and the field stays typed-free.
+  app.get('/api/erp-pick', async (req) => {
+    need(req, 'core.masterdata.view', 'core.masterdata.edit');
+    const { kind } = z.object({ kind: z.enum(['material', 'product', 'supplier', 'equipment']) }).parse(req.query);
+    const r = await readLink(deps.links?.erp, (db) => kind === 'supplier'
+      ? db<{ code: string; name: string; note: string | null; simulated: boolean }[]>`select supplier_code as code, name,
+          nullif(concat_ws(', ', case when purchasing_blocked then 'purchasing blocked' end, case when posting_blocked then 'posting blocked' end), '') as note, simulated
+        from report.erp_supplier_v1 where system = 'erp' and not deleted order by supplier_code`
+      : kind === 'equipment'
+        ? db<{ code: string; name: string; note: string | null; simulated: boolean }[]>`select equipment_number as code, name,
+            nullif(concat_ws(', ', equipment_type, functional_location), '') as note, simulated
+          from report.erp_equipment_v1 where system = 'erp' order by equipment_number`
+        : db<{ code: string; name: string; note: string | null; simulated: boolean }[]>`select material_code as code, name,
+            concat_ws(', ', material_type, base_unit) as note, simulated
+          from report.erp_material_v1 where system = 'erp' and not deleted
+            and ${kind === 'product' ? db`material_type in ('FERT', 'HALB', 'HAWA')` : db`true`}
+          order by material_code`);
+    return { state: r.state, simulated: r.rows.some((x) => x.simulated), rows: r.rows.map(({ simulated: _s, ...x }) => x) };
+  });
+
   // D-76: the person's training from Recruitment (report.training_v1), shown beside the permissions. Read-only and
   // null-safe; it never blocks a grant.
   app.get('/api/employees/:id/training', async (req) => {

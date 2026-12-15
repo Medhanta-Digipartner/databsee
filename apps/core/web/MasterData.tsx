@@ -13,7 +13,7 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'area', label: 'Areas' }, { kind: 'equipment_type', label: 'Equipment types' },
 ];
 
-type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'microrisk' | 'decimal' | 'wunit' | 'pick';
+type Input = 'text' | 'check' | 'category' | 'number' | 'basis' | 'eqclass' | 'grade' | 'prodkind' | 'expiry' | 'microrisk' | 'decimal' | 'wunit' | 'pick' | 'erp';
 /** D-24: maintenance, cleaning and requalification parameters (empty = not applicable). */
 const CARE: [string, string, Input][] = [
   ['cleanHoldHours', 'Clean hold (hours)', 'number'], ['dirtyHoldHours', 'Dirty hold (hours)', 'number'],
@@ -26,21 +26,21 @@ const FIELDS: Record<Kind, [string, string, Input][]> = {
     // D-38: isolators and RABS, from their qualification.
     ['decontaminationValidDays', 'Decontamination (VHP) valid for (days, isolators and RABS)', 'number'], ['gloveTestEveryDays', 'Glove test every (days, isolators and RABS)', 'number'],
     // D-69: from its qualification.
-    ['sipValidDays', 'SIP valid for (days)', 'number']],
+    ['sipValidDays', 'SIP valid for (days)', 'number'], ['erpCode', 'ERP code (picked from the ERP)', 'erp']],
   instrument: [['type', 'Type', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['serial', 'Serial no.', 'text'], ['needsCalibration', 'Needs calibration', 'check'], ...CARE,
     // D-166: a balance's figures (shown only when the type names a balance), in one weight unit.
     ['weightUnit', 'Weight unit', 'wunit'], ['readability', 'Readability', 'decimal'], ['capacity', 'Capacity', 'decimal'], ['minWeight', 'Minimum weight', 'decimal']],
   room: [['area', 'Area', 'pick'], ['grade', 'Grade', 'grade'], ['cleaningBasis', 'Room cleaning', 'basis'], ['cleaningFrequencyHours', 'Cleaning every (hours, frequency-based rooms)', 'number'],
     ...CARE.filter(([n]) => n !== 'calibrationFrequencyDays')],
-  material: [['category', 'Category', 'category'], ['unit', 'Unit', 'text']],
-  supplier: [['address', 'Address', 'text']],
+  material: [['category', 'Category', 'category'], ['unit', 'Unit', 'text'], ['erpCode', 'ERP code (picked from the ERP)', 'erp']],
+  supplier: [['address', 'Address', 'text'], ['erpCode', 'ERP code (picked from the ERP)', 'erp']],
   product: [['kind', 'Product type', 'prodkind'], ['strength', 'Strength', 'text'], ['dosageForm', 'Dosage form', 'text'],
     ['antibiotic', 'Antibiotic (needs product-changeover cleaning)', 'check'],
     // D-125: the approved shelf life of this row (bulk or pack); TrueBatch packing reads it.
     ['shelfLifeMonths', 'Shelf life (months)', 'number'], ['expiryRule', 'Expiry', 'expiry'],
     // D-199: product attributes the automatic auditor reads.
     ['parametricRelease', 'Parametric release', 'check'], ['betaLactam', 'Beta-lactam / penicillin (needs a dedicated facility)', 'check'],
-    ['hazardous', 'Hazardous (highly potent or cytotoxic)', 'check'], ['microbialRiskCategory', 'Microbial risk', 'microrisk'], ['veterinary', 'Veterinary product', 'check']],
+    ['hazardous', 'Hazardous (highly potent or cytotoxic)', 'check'], ['microbialRiskCategory', 'Microbial risk', 'microrisk'], ['veterinary', 'Veterinary product', 'check'], ['erpCode', 'ERP code (picked from the ERP)', 'erp']],
   area: [],
   equipment_type: [],
 };
@@ -114,6 +114,11 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
       void api<Item[]>('GET', `/api/items?kind=${PICK_FROM[name]![0]}`).then((x) => setLists((l) => ({ ...l, [name]: x.filter((i) => i.active).map((i) => i.name).sort((a, b) => a.localeCompare(b)) })));
     }
   }, [kind]);
+  // D-231: the ERP's own records of this kind, read by core through its link to the ERP Connector (pull, don't type).
+  const [erp, setErp] = useState<{ state: string; simulated: boolean; rows: { code: string; name: string; note: string | null }[] } | null>(null);
+  useEffect(() => {
+    if (FIELDS[kind].some(([, , input]) => input === 'erp')) void api<NonNullable<typeof erp>>('GET', `/api/erp-pick?kind=${kind}`).then(setErp, () => setErp({ state: 'down', simulated: false, rows: [] }));
+  }, [kind]);
   const choices = (name: string) => { const l = lists[name] ?? []; const v = String(values[name] ?? ''); return v && !l.includes(v) ? [v, ...l] : l; };
   return (
     <>
@@ -129,6 +134,21 @@ function FieldInputs({ kind, values = {} }: { kind: Kind; values?: Record<string
           <label key={`${name}-${choices(name).length}`}>{label}<select name={name} defaultValue={String(values[name] ?? '')} onChange={name === 'type' ? (e) => setType(e.target.value) : undefined}>
             <option value="">{PICK_FROM[name]![1]}</option>{choices(name).map((v) => <option key={v} value={v}>{v}</option>)}
           </select></label>
+        ) : input === 'erp' ? (
+          <label key={`${name}-${erp?.rows.length ?? 0}`}>{label}{erp?.simulated ? ' · simulated ERP' : ''}
+            {erp && erp.rows.length ? (
+              <select name={name} defaultValue={String(values[name] ?? '')}>
+                <option value="">Not set</option>
+                {values[name] && !erp.rows.some((r) => r.code === values[name]) ? <option value={String(values[name])}>{String(values[name])} (no longer in the ERP)</option> : null}
+                {erp.rows.map((r) => <option key={r.code} value={r.code}>{r.code} · {r.name}{r.note ? ` (${r.note})` : ''}</option>)}
+              </select>
+            ) : (
+              <>
+                <input type="hidden" name={name} value={String(values[name] ?? '')} />
+                <span className="muted">{values[name] ? String(values[name]) : 'Not set'} · {erp === null ? 'reading the ERP…' : erp.state === 'on' ? 'the ERP Connector has no records of this kind yet' : 'no link to the ERP Connector'}</span>
+              </>
+            )}
+          </label>
         ) : input === 'wunit' ? (
           // CO-1: no unit is chosen for the person; empty until picked (a figure without a unit is refused).
           <label key={name}>{label}<select name={name} defaultValue={String(values[name] ?? '')}><option value="">Choose a unit…</option><option value="g">g</option><option value="kg">kg</option></select></label>
