@@ -8,12 +8,13 @@
 // are switched only where they differ from the server, each switch logged in platform.link_log with the config's
 // change reference and reason (PL-02, PL-10). Migrations are additive, so a rollback leaves them in place.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import YAML from 'yaml';
 import { migrate } from '../db/migrate.js';
+import { readLane, sameExceptRelease, type Lane } from './lane.js';
 import { allProducts, checkConfig, instanceEnvProblems, instancePaths, manifest, outsideLogin, productLogin, readYaml, ROOT, STATE, type Config, type Manifest, type Secrets } from './config.js';
 
 /** Starts the containers and fails unless they turn healthy. The Docker one is below; tests use a stand-in. */
@@ -21,6 +22,13 @@ export interface Runtime {
   start(config: Config, secrets: Secrets): Promise<void>;
   /** A product whose manifest has "migrate": its image's one-shot migrator (migrateRun, as <product>_owner). */
   migrateOwn(product: string, config: Config, secrets: Secrets): Promise<void>;
+  /** D-223 fast lane: moves one product's services from its image at commit `from` to the one at `to` with no
+   *  downtime; back to `from` (and throws) if the new one does not turn healthy. */
+  swap?(config: Config, product: string, to: string, from: string): Promise<void>;
+  /** D-223 smoke: services of the install that are not running and healthy. */
+  health?(config: Config): Promise<string[]>;
+  /** D-223: the settings files the install runs with now ({} when none), to check a lane changes nothing else. */
+  stateFiles?(): Record<string, string>;
 }
 
 const admin = (database: string) => postgres({ database, max: 1, onnotice: () => {} });
@@ -47,6 +55,44 @@ export async function applyConfig(next: Config, secrets: Secrets, runtime: Runti
     }
     throw new Error(`${(e as Error).message}. Rolled back to the previous config (${previous.change_ref}).`);
   }
+}
+
+/**
+ * D-223 fast lane (docs/fast-lane.md): the release changes one product's pin and nothing else, so only that product is
+ * migrated ("app"; a "static" release has no server change) and switched, the other services keep running. Then the
+ * platform smoke: every service healthy, every login and link as the config says (dbProblems). A failed smoke switches
+ * the product back.
+ */
+export async function applyLane(next: Config, secrets: Secrets, lane: Lane, runtime: Runtime, previous: Config | undefined): Promise<void> {
+  const refused = laneProblems(next, secrets, lane, previous, runtime.stateFiles?.() ?? {});
+  if (refused.length) throw new Error(`fast lane refused (apply the full bundle): ${refused.join('; ')}`);
+  if (!runtime.swap || !runtime.health) throw new Error('fast lane: this runtime cannot switch one product');
+  const m = manifest(lane.product);
+  if (lane.kind === 'app') {
+    if (m.migrate) await runtime.migrateOwn(m.product, next, secrets);
+    else await migrate(m.database);
+  }
+  const before = new Set(await runtime.health(next));   // only new problems count
+  await runtime.swap(next, lane.product, lane.commit, lane.base_commit);
+  const problems = [...(await runtime.health(next)).filter((p) => !before.has(p)), ...await dbProblems(next, secrets)];
+  if (problems.length) {
+    try { await runtime.swap(next, lane.product, lane.base_commit, lane.commit); } catch (r) { problems.push(`SWITCH BACK ALSO FAILED: ${(r as Error).message}`); }
+    throw new Error(`smoke failed after switching ${lane.product}, switched back to ${lane.base_commit.slice(0, 7)}: ${problems.join('; ')}`);
+  }
+}
+
+/** Why a lane may not be applied here: the server must run its base version with the same config, settings and secrets
+ *  (so nothing but the product's image changes), and the release's manifest must pin the lane's commit. */
+export function laneProblems(next: Config, secrets: Secrets, lane: Lane, previous: Config | undefined, running: Record<string, string>): string[] {
+  const out: string[] = [];
+  if (!previous) return ['nothing applied on this server yet'];
+  if (previous.version !== lane.base_version) out.push(`the server runs ${previous.version}, the lane starts from ${lane.base_version}`);
+  if (!sameExceptRelease(previous, next)) out.push('the config changed beyond version, reason and change_ref');
+  if (!next.licences.includes(lane.product)) out.push(`${lane.product} is not licensed`);
+  if (manifest(lane.product).source?.commit !== lane.commit) out.push(`the release pins ${lane.product} at ${manifest(lane.product).source?.commit}, not ${lane.commit}`);
+  for (const [file, text] of Object.entries(stateFiles(next, secrets)))
+    if (file in running && running[file] !== text) out.push(`${file} would change (settings or secrets)`);
+  return out;
 }
 
 async function switchAndStart(config: Config, secrets: Secrets, runtime: Runtime, reason: string) {
@@ -305,6 +351,113 @@ const env = (vars: Record<string, string>) => Object.entries(vars).map(([k, v]) 
 }).join('\n') + '\n';
 const composeFiles = (config: Config) => composeFileList(config).flatMap((f) => ['-f', f]);
 
+/** D-223: the standby copy's host port (external proxy): one per install, never a product's (compose.external.yml). */
+export const STANDBY_PORT = 8199;
+
+/** The site block of <host> with its "reverse_proxy <from>" line pointing at <to>; undefined unless exactly one. */
+export function switchUpstream(text: string, host: string, from: string, to: string): string | undefined {
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => l.trim() === `${host} {`);
+  if (start < 0 || lines.filter((l) => l.trim() === `${host} {`).length !== 1) return undefined;
+  let end = start + 1;
+  while (end < lines.length && lines[end]!.trim() !== '}') end++;
+  const hits = lines.slice(start + 1, end).map((l, i) => [l, i + start + 1] as const).filter(([l]) => l.trim() === `reverse_proxy ${from}`);
+  if (hits.length !== 1) return undefined;
+  const [line, at] = hits[0]!;
+  lines[at] = line.replace(`reverse_proxy ${from}`, `reverse_proxy ${to}`);
+  return lines.join('\n');
+}
+
+/** Points the product's site at its standby copy or back at the service: the proxy config is backed up once, changed,
+ *  validated and reloaded (never restarted). External proxy: the host's Caddy (MEDHANTA_HOST_CADDYFILE, default
+ *  /etc/caddy/Caddyfile); otherwise the install's own caddy container. undefined when the site's line is not found. */
+function proxySwitch(config: Config, product: string) {
+  const external = config.proxy === 'external', at = instancePaths(config), host = productHost(product, config.domain);
+  const file = external ? process.env.MEDHANTA_HOST_CADDYFILE ?? '/etc/caddy/Caddyfile' : path.join(STATE, 'Caddyfile');
+  const standby = `${at.project}-${product}-standby`;
+  const addr = { main: external ? `127.0.0.1:${externalPort(product) + at.portOffset}` : `${product}:3000`,
+                 standby: external ? `127.0.0.1:${STANDBY_PORT + at.portOffset}` : `${standby}:3000` };
+  if (!existsSync(file) || !switchUpstream(readFileSync(file, 'utf8'), host, addr.main, addr.standby)) return undefined;
+  const backup = path.join(STATE, 'proxy-backup', `${path.basename(file)}.${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`);
+  mkdirSync(path.dirname(backup), { recursive: true, mode: 0o700 });
+  copyFileSync(file, backup);
+  let now: 'main' | 'standby' = 'main';
+  return {
+    publish: external ? ['-p', `${addr.standby}:3000`] : [],
+    probe: external ? `http://${addr.standby}/` : undefined,
+    to(side: 'main' | 'standby') {
+      if (side === now) return;
+      const before = readFileSync(file, 'utf8'), after = switchUpstream(before, host, addr[now], addr[side]);
+      if (!after) throw new Error(`${file}: the line "reverse_proxy ${addr[now]}" of ${host} is gone`);
+      const tmp = `${file}.swap-new`;
+      writeFileSync(tmp, after, { mode: statSync(file).mode & 0o777 });
+      renameSync(tmp, file);
+      try {
+        if (external) {
+          execFileSync('caddy', ['validate', '--config', file, '--adapter', 'caddyfile'], { stdio: 'pipe' });
+          execFileSync('caddy', ['reload', '--config', file, '--adapter', 'caddyfile'], { stdio: 'pipe' });
+        } else {
+          execFileSync('docker', ['compose', ...composeFiles(config), 'exec', '-T', 'caddy', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile'], { stdio: 'pipe' });
+        }
+      } catch (e) {
+        writeFileSync(file, before);   // back as it was; the old config is still loaded
+        throw new Error(`${file} did not validate or reload: ${(e as { stderr?: Buffer }).stderr?.toString().trim() || (e as Error).message}`);
+      }
+      now = side;
+      console.log(`proxy: ${host} -> ${addr[side]} (backup ${backup})`);
+    },
+  };
+}
+
+/** Waits up to 3 minutes for a container to turn healthy (its compose healthcheck; without one, the probe answers). */
+function waitHealthy(container: string, probe?: string): boolean {
+  for (let i = 0; i < 90; i++) {
+    let state = '';
+    try { state = execFileSync('docker', ['inspect', '-f', '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}', container], { encoding: 'utf8' }).trim(); } catch { return false; }
+    if (state === 'running healthy') return true;
+    if (state.startsWith('exited') || state.startsWith('dead') || state.endsWith('unhealthy')) return false;
+    if (state === 'running' && probe && i >= 5) {
+      try { execFileSync('curl', ['-s', '-o', '/dev/null', '--max-time', '3', '-w', '%{http_code}', probe], { encoding: 'utf8' }).match(/^[1-4]/) && (state = 'ok'); } catch { /* not yet */ }
+      if (state === 'ok') return true;
+    }
+    execFileSync('sleep', ['2']);
+  }
+  return false;
+}
+
+/** The settings files apply writes to $MEDHANTA_STATE: each service's env, backup.env and the proxy's site blocks. */
+export function stateFiles(config: Config, secrets: Secrets): Record<string, string> {
+  const files: Record<string, string> = {};
+  const url = (login: string, db: string) => `postgres://${login}:${encodeURIComponent(secrets.logins[login] ?? '')}@db:5432/${db}`;
+  files['core.env'] = env({
+    IDENTITY_DATABASE_URL: url('core_app', 'identity'),
+    MASTER_DATA_DATABASE_URL: url('core_app', 'master_data'),
+    // Core's own links (D-75): e.g. RECRUITMENT_DATABASE_URL for "From Recruitment" and training beside permissions.
+    ...Object.fromEntries(Object.keys(config.links.core ?? {}).map((db) => [`${db.toUpperCase()}_DATABASE_URL`, url('core_app', db)])),
+    SECURITY_CONTACT_EMAIL: config.security_contact,
+    MFA_REQUIRED: config.mfa_required.join(','),
+    ...(secrets.smtp_url ? { SMTP_URL: secrets.smtp_url } : {}),
+    OIDC_ISSUER: `https://${config.domain}/oidc`,
+    OIDC_CLIENTS: JSON.stringify(config.licences.map((p) => {
+      const backchannel = manifest(p).signon?.backchannel_logout;
+      return { client_id: p, client_secret: secrets.oidc.clients[p], redirect_uris: [`https://${productHost(p, config.domain)}/cb`],
+        ...(backchannel ? { backchannel_logout_uri: `https://${productHost(p, config.domain)}${backchannel}` } : {}) };
+    })),
+    OIDC_JWKS: JSON.stringify(secrets.oidc.jwks),
+    OIDC_COOKIE_KEYS: secrets.oidc.cookie_keys.join(','),
+  });
+  for (const p of config.licences) files[`${p}.env`] = env(productEnv(config, secrets, p));
+  files['backup.env'] = env({ // read by deploy/backup.sh: the rclone remote "offsite" from the secrets
+    ...Object.fromEntries(Object.entries(secrets.backup).map(([k, v]) => [`RCLONE_CONFIG_OFFSITE_${k.toUpperCase()}`, v])),
+    BACKUP_REMOTE: `offsite:${config.backup.path}`,
+    ...(secrets.backup_crypt ? { BACKUP_CRYPT_PASSWORD: secrets.backup_crypt.password, ...(secrets.backup_crypt.salt ? { BACKUP_CRYPT_SALT: secrets.backup_crypt.salt } : {}) } : {}),
+    ...(config.backup.allow_unencrypted ? { BACKUP_ALLOW_UNENCRYPTED: 'yes' } : {}),
+    ...(config.instance ? { MEDHANTA_ARCHIVE: instancePaths(config).archive } : {}),   // the instance's own archive
+  });
+  files[config.proxy === 'external' ? 'Caddyfile.host' : 'Caddyfile'] = caddyfile(config);
+  return files;
+}
+
 export const docker: Runtime = {
   async migrateOwn(p, config, secrets) {
     // The service's env file must exist for compose; the superuser URL is passed through the environment only.
@@ -314,35 +467,65 @@ export const docker: Runtime = {
       stdio: 'inherit', env: { ...process.env, VERSION: config.version, ...imageTags(), ...run.env },
     });
   },
+  stateFiles() {
+    return Object.fromEntries(['core.env', 'backup.env', 'Caddyfile', 'Caddyfile.host', ...allProducts().map((p) => `${p}.env`)]
+      .filter((f) => existsSync(path.join(STATE, f))).map((f) => [f, readFileSync(path.join(STATE, f), 'utf8')]));
+  },
+  async health(config) {
+    const out = execFileSync('docker', ['compose', ...composeFiles(config), ...config.licences.flatMap((p) => ['--profile', p]), 'ps', '-a', '--format', 'json'],
+      { encoding: 'utf8', env: { ...process.env, VERSION: config.version, ...imageTags() } });
+    const rows = (out.trim().startsWith('[') ? JSON.parse(out) : out.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l))) as
+      { Service: string; State: string; Health: string }[];
+    const want = ['db', 'core', ...config.licences];
+    return want.flatMap((svc) => {
+      const r = rows.find((x) => x.Service === svc);
+      return !r ? [`${svc}: no container`] : r.State !== 'running' || (r.Health && r.Health !== 'healthy') ? [`${svc}: ${r.State} ${r.Health}`.trim()] : [];
+    });
+  },
+  async swap(config, product, to, from) {
+    const tag = `${product.toUpperCase()}_COMMIT`;
+    const compose = (args: string[], commit: string, capture = false) => execFileSync('docker',
+      ['compose', ...composeFiles(config), ...config.licences.flatMap((p) => ['--profile', p]), ...args],
+      { encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit', env: { ...process.env, VERSION: config.version, ...imageTags(), [tag]: commit } });
+    // The product's services: those whose image follows its pin (its app, its workers, workers other products run).
+    const images = (commit: string) => (JSON.parse(compose(['config', '--format', 'json'], commit, true)) as { services: Record<string, { image?: string }> }).services;
+    const a = images(from), b = images(to);
+    const services = Object.keys(b).filter((x) => a[x]?.image !== b[x]!.image);
+    const workers = services.filter((x) => x !== product);
+    console.log(`swap ${product} ${from.slice(0, 7)} -> ${to.slice(0, 7)}: ${services.join(', ')}`);
+    const back = (why: string): never => {
+      try {
+        compose(['up', '-d', '--no-deps', '--wait', ...services], from);
+      } catch (e) { throw new Error(`${why}. SWITCH BACK ALSO FAILED: ${(e as Error).message}`); }
+      throw new Error(`${why}. ${product} is back on ${from.slice(0, 7)}`);
+    };
+    try { if (workers.length) compose(['up', '-d', '--no-deps', '--wait', ...workers], to); } catch (e) { back(`workers ${workers.join(', ')} did not start: ${(e as Error).message}`); }
+    if (!services.includes(product)) return;
+    const proxy = proxySwitch(config, product);
+    if (!proxy) {   // no proxy line to switch: the product restarts in place (seconds)
+      console.log(`swap: no "reverse_proxy" line for ${product} in the proxy config: it restarts in place`);
+      try { compose(['up', '-d', '--no-deps', '--wait', product], to); } catch (e) { back(`${product} did not turn healthy: ${(e as Error).message}`); }
+      return;
+    }
+    // Blue/green: a standby copy of the new version, traffic to it, the service recreated, traffic back, standby gone.
+    const standby = `${instancePaths(config).project}-${product}-standby`;
+    const rm = () => { try { execFileSync('docker', ['rm', '-f', standby], { stdio: 'ignore' }); } catch { /* not there */ } };
+    rm();
+    compose(['run', '-d', '--no-deps', '--use-aliases', '--name', standby, ...proxy.publish, product], to, true);
+    if (!waitHealthy(standby, proxy.probe)) { rm(); throw new Error(`${product} at ${to.slice(0, 7)} did not turn healthy beside the old one; nothing switched`); }
+    try { proxy.to('standby'); } catch (e) { rm(); throw new Error(`proxy switch refused, nothing switched: ${(e as Error).message}`); }
+    try {
+      compose(['up', '-d', '--no-deps', '--wait', product], to);
+    } catch (e) {
+      try { back(`${product} did not turn healthy: ${(e as Error).message}`); } finally { proxy.to('main'); rm(); }
+    }
+    proxy.to('main');
+    execFileSync('sleep', ['2']);   // requests already on the standby finish
+    rm();
+  },
   async start(config, secrets) {
-    const url = (login: string, db: string) => `postgres://${login}:${encodeURIComponent(secrets.logins[login] ?? '')}@db:5432/${db}`;
-    write('core.env', env({
-      IDENTITY_DATABASE_URL: url('core_app', 'identity'),
-      MASTER_DATA_DATABASE_URL: url('core_app', 'master_data'),
-      // Core's own links (D-75): e.g. RECRUITMENT_DATABASE_URL for "From Recruitment" and training beside permissions.
-      ...Object.fromEntries(Object.keys(config.links.core ?? {}).map((db) => [`${db.toUpperCase()}_DATABASE_URL`, url('core_app', db)])),
-      SECURITY_CONTACT_EMAIL: config.security_contact,
-      MFA_REQUIRED: config.mfa_required.join(','),
-      ...(secrets.smtp_url ? { SMTP_URL: secrets.smtp_url } : {}),
-      OIDC_ISSUER: `https://${config.domain}/oidc`,
-      OIDC_CLIENTS: JSON.stringify(config.licences.map((p) => {
-        const backchannel = manifest(p).signon?.backchannel_logout;
-        return { client_id: p, client_secret: secrets.oidc.clients[p], redirect_uris: [`https://${productHost(p, config.domain)}/cb`],
-          ...(backchannel ? { backchannel_logout_uri: `https://${productHost(p, config.domain)}${backchannel}` } : {}) };
-      })),
-      OIDC_JWKS: JSON.stringify(secrets.oidc.jwks),
-      OIDC_COOKIE_KEYS: secrets.oidc.cookie_keys.join(','),
-    }));
-    for (const p of config.licences) write(`${p}.env`, env(productEnv(config, secrets, p)));
-    write('backup.env', env({ // read by deploy/backup.sh: the rclone remote "offsite" from the secrets
-      ...Object.fromEntries(Object.entries(secrets.backup).map(([k, v]) => [`RCLONE_CONFIG_OFFSITE_${k.toUpperCase()}`, v])),
-      BACKUP_REMOTE: `offsite:${config.backup.path}`,
-      ...(secrets.backup_crypt ? { BACKUP_CRYPT_PASSWORD: secrets.backup_crypt.password, ...(secrets.backup_crypt.salt ? { BACKUP_CRYPT_SALT: secrets.backup_crypt.salt } : {}) } : {}),
-      ...(config.backup.allow_unencrypted ? { BACKUP_ALLOW_UNENCRYPTED: 'yes' } : {}),
-      ...(config.instance ? { MEDHANTA_ARCHIVE: instancePaths(config).archive } : {}),   // the instance's own archive
-    }));
+    for (const [file, text] of Object.entries(stateFiles(config, secrets))) write(file, text);
     const external = config.proxy === 'external';
-    write(external ? 'Caddyfile.host' : 'Caddyfile', caddyfile(config));
 
     const compose = (...args: string[]) => execFileSync('docker', ['compose', ...composeFiles(config), ...args],
       { stdio: 'inherit', env: { ...process.env, VERSION: config.version, ...imageTags() } });
@@ -405,7 +588,33 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const appliedFile = path.join(STATE, 'applied.yaml');
   // The rollback uses today's secrets, so they must still cover the previous config.
   const previous = existsSync(appliedFile) ? checkConfig(readYaml(appliedFile), secrets).config : undefined;
-  await applyConfig(config, secrets!, docker, previous);
+  const lane = process.env.MEDHANTA_LANE ? readLane(readFileSync(process.env.MEDHANTA_LANE, 'utf8')) : undefined;   // set by apply.sh from the signed bundle
+  const started = Date.now();
+  const record = (fields: Record<string, unknown>) => appendFileSync(path.join(STATE, 'releases.log'), JSON.stringify({
+    at: new Date().toISOString(), customer: config.customer, version: config.version, from: previous?.version ?? null,
+    change_ref: config.change_ref, reason: config.reason, lane: lane ? `${lane.kind} ${lane.product} ${lane.base_commit.slice(0, 7)}->${lane.commit.slice(0, 7)}` : 'full',
+    ...fields, seconds: Math.round((Date.now() - started) / 1000) }) + '\n', { mode: 0o600 });
+  // D-223: before anything changes, a base backup if the latest is over a day old, then a named restore point in the
+  // archived WAL: deploy/restore.sh <base> name:<point> <folder> brings the whole server back to this moment.
+  const backup = (...args: string[]) => execFileSync(path.join(ROOT, 'deploy/backup.sh'), args, { encoding: 'utf8', env: { ...process.env, MEDHANTA_STATE: STATE } }).trim();
+  const point = `rel-${config.version}-${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
+  let safety: Record<string, unknown>;
+  try {
+    const base = backup('base-if-old', '24'), mark = backup('point', point);
+    console.log(`${base}\n${mark}`);
+    safety = { base: base.match(/base backup (\S+)/)?.[1] ?? null, restore_point: point, lsn: mark.match(/ at (\S+)/)?.[1] ?? null };
+  } catch (e) {
+    record({ result: `refused: no restore point (${(e as Error).message.split('\n')[0]})` });
+    throw e;
+  }
+  try {
+    if (lane) await applyLane(config, secrets!, lane, docker, previous);
+    else await applyConfig(config, secrets!, docker, previous);
+  } catch (e) {
+    record({ ...safety, result: `failed: ${(e as Error).message}` });
+    throw e;
+  }
   copyFileSync(configFile, appliedFile);
-  console.log(`applied ${config.customer} ${config.version} (${config.change_ref})`);
+  record({ ...safety, result: 'applied' });
+  console.log(`applied ${config.customer} ${config.version} (${config.change_ref})${lane ? `, fast lane: ${lane.kind} ${lane.product}` : ''}; restore point ${point}`);
 }

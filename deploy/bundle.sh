@@ -3,16 +3,23 @@
 # a step of its own that alone holds the signing key (MED-07): nothing installed or built here ever sees the key.
 # Contents: the platform release named in the config (git tag v<version>) with its node_modules, its images
 # (docker save), and the customer's config and encrypted secrets from the current commit.
-# Usage: deploy/bundle.sh customers/<name>.yaml <out dir>     (prints the bundle's path; sign it with deploy/sign-bundle.sh)
+# Usage: deploy/bundle.sh customers/<name>.yaml <out dir> [previous config]   (prints the bundle's path; sign it with
+#        deploy/sign-bundle.sh)
+# D-223 fast lane: with the config as it was before this push, deploy/lane.ts decides the lane. "app": only that
+# product's images (no platform image: the server keeps the one of the version it runs, same tree but the pin);
+# "static": only its changed web files (deploy/image-diff.py). lane.json in the bundle says which; none = full.
 set -euo pipefail
-config=${1:?config} out=${2:?out dir}
+config=${1:?config} out=${2:?out dir} previous=${3:-}
 customer=$(basename "$config" .yaml) version=$(yq -r .version "$config")
 name=$customer-$version-$(git rev-parse --short HEAD)
 work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT
 git archive "v$version" | tar -x -C "$work"
 rm -rf "$work/customers" && mkdir "$work/customers" && cp "$config" "${config%.yaml}.secrets.yaml.age" "$work/customers/"
 (cd "$work" && npm ci --ignore-scripts --no-audit --no-fund >/dev/null)   # MED-07: no install scripts run
-docker build -q -t "medhanta/platform:$version" "$work" >/dev/null
+plan=$(npx tsx deploy/lane.ts "${previous:--}" "$config")
+echo "lane: $plan" >&2
+kind=$(jq -r .kind <<<"$plan")
+[ "$kind" != full ] || docker build -q -t "medhanta/platform:$version" "$work" >/dev/null
 # Products kept in their own repo (D-29): image built at the pinned commit, migrations copied to db/<product>.
 # A private repo is read with PRODUCT_SOURCE_TOKEN (GitHub Actions secret).
 products=""
@@ -53,6 +60,35 @@ fetch_src() {   # <repo> <commit> <dir>
     auth=(-c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$PRODUCT_SOURCE_TOKEN" | base64 -w0)")
   git -C "$3" "${auth[@]}" fetch -q --depth 1 "$1" "$2" && git -C "$3" checkout -q FETCH_HEAD
 }
+# The image settings that must not change for a display-only release.
+settings() { docker image inspect -f '{{json .Config}}' "$1" | jq -S '{Cmd, Entrypoint, Env, WorkingDir, User, ExposedPorts, Volumes, Healthcheck}'; }
+if [ "$kind" = app ]; then   # D-223: one product
+  p=$(jq -r .product <<<"$plan") commit=$(jq -r .commit <<<"$plan") base=$(jq -r .base_commit <<<"$plan")
+  m="$work/apps/$p/manifest.json" && repo=$(jq -r .source.repo "$m")
+  src="$work/src/$p" && fetch_src "$repo" "$commit" "$src"
+  docker build -q -f "$src/$(jq -r '.source.dockerfile // "ops/Dockerfile"' "$m")" -t "medhanta/$p:$commit" "$src" >/dev/null
+  workers "$p" "$commit" "$src"
+  if [ "$(jq -r 'has("migrate")' "$m")" = false ]; then rm -rf "$work/db/$p" && cp -r "$src/db/migrations" "$work/db/$p"; fi
+  products="$products medhanta/$p:$commit"
+  # Display only? No workers, the same migrations and image settings, and only web files changed.
+  old="$work/src/old" && fetch_src "$repo" "$base" "$old"
+  if [ ! -f "$src/ml/Dockerfile" ] && [ ! -f "$src/edge/Dockerfile" ] && diff -rq "$old/db/migrations" "$src/db/migrations" >/dev/null 2>&1; then
+    docker build -q -f "$old/$(jq -r '.source.dockerfile // "ops/Dockerfile"' "$m")" -t "medhanta/$p:$base" "$old" >/dev/null
+    if [ "$(settings "medhanta/$p:$base")" = "$(settings "medhanta/$p:$commit")" ]; then
+      x=$(mktemp -d) && mkdir -p "$x/out" && for t in base commit; do c=$(docker create "medhanta/$p:${!t}") && docker export "$c" > "$x/$t.tar" && docker rm "$c" >/dev/null; done
+      if python3 deploy/image-diff.py "$x/base.tar" "$x/commit.tar" "$x/out" >&2; then
+        mv "$x/out/static" "$work/static" && plan=$(jq -c --slurpfile s "$x/out/static.json" '.kind = "static" | .webroot = $s[0].webroot | .removed = $s[0].removed' <<<"$plan")
+      fi
+      rm -rf "$x"
+    else echo "not static: the image settings changed" >&2; fi
+  fi
+  rm -rf "$work/src"
+  echo "$plan" > "$work/lane.json"
+  [ "$(jq -r .kind <<<"$plan")" = static ] || docker save $products | gzip > "$work/images.tar.gz"
+  mkdir -p "$out" && tar -C "$work" -cf "$out/$name.tar" .
+  echo "$out/$name.tar"
+  exit 0
+fi
 for p in $(yq -r '.licences[]' "$config"); do
   m="$work/apps/$p/manifest.json"
   repo=$(jq -r '.source.repo // empty' "$m") commit=$(jq -r '.source.commit // empty' "$m")

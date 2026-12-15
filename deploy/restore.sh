@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # PL-11: prepares a point-in-time restore of the whole server into an empty data folder.
-# Usage: deploy/restore.sh <base backup folder> <target time, e.g. "2026-11-02 14:05:00+00" | latest> <new data folder>
+# Usage: deploy/restore.sh <base backup folder> <target time, e.g. "2026-11-02 14:05:00+00" | name:<restore point> | latest> <new data folder>
+# name:<restore point>: the moment a release recorded before it applied (deploy/backup.sh point, D-223), e.g.
+# name:rel-1.28.65-20261215T160000Z; the base backup must be older than the point.
 # The base backup and WAL come from $ARCHIVE (first fetch them back with
 # "rclone copy $BACKUP_REMOTE $ARCHIVE" if the server was lost). Then start PostgreSQL on the new folder: it replays
 # the WAL up to the target time and opens as a new timeline. After a real restore take a base backup at once
@@ -8,7 +10,7 @@
 # DB_ARCHIVE is the archive folder as the restored PostgreSQL sees it (/archive in the db container).
 # MED-02: the base backup's files must match its SHA256SUMS (written by backup.sh base), or nothing is restored.
 set -euo pipefail
-base=${1:?base backup folder} target=${2:?target time or latest} data=${3:?new data folder}
+base=${1:?base backup folder} target=${2:?target time, name:<restore point> or latest} data=${3:?new data folder}
 DB_ARCHIVE=${DB_ARCHIVE:-/archive}
 [ ! -e "$data" ] || [ -z "$(ls -A "$data")" ] || { echo "restore: $data is not empty" >&2; exit 1; }
 [ -f "$base/SHA256SUMS" ] || { echo "restore: $base has no SHA256SUMS; refusing" >&2; exit 1; }
@@ -17,7 +19,11 @@ mkdir -p "$data" && chmod 700 "$data"
 tar -xzf "$base/base.tar.gz" -C "$data"
 {
   echo "restore_command = 'cp $DB_ARCHIVE/wal/%f %p'"
-  [ "$target" = latest ] || echo "recovery_target_time = '$target'"
+  case "$target" in
+    latest) ;;
+    name:*) echo "recovery_target_name = '${target#name:}'" ;;
+    *) echo "recovery_target_time = '$target'" ;;
+  esac
   echo "recovery_target_action = 'promote'"
 } >> "$data/postgresql.auto.conf"
 touch "$data/recovery.signal"

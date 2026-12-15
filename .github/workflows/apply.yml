@@ -67,11 +67,18 @@ jobs:
         run: |
           npx tsx deploy/config.ts "$CONFIG"
           echo "offline=$(yq -r '.offline // false' "$CONFIG")" >> "$GITHUB_OUTPUT"
-      - name: Build the bundle (release v<version> + config)
+      - name: Build the bundle (release v<version> + config; D-223 fast lane when only one product's pin changed)
         env:
           PRODUCT_SOURCE_TOKEN: ${{ secrets.PRODUCT_SOURCE_TOKEN }}   # reads products kept in their own repo (D-29)
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          bundle=$(deploy/bundle.sh "$CONFIG" "$RUNNER_TEMP/out")
+          # The config before this push decides the lane (deploy/lane.ts); a manual run is always a full bundle.
+          previous=""
+          if [ "$EVENT" = push ] && git cat-file -e "$BEFORE:$CONFIG" 2>/dev/null; then
+            git show "$BEFORE:$CONFIG" > "$RUNNER_TEMP/previous.yaml" && previous=$RUNNER_TEMP/previous.yaml
+          fi
+          bundle=$(deploy/bundle.sh "$CONFIG" "$RUNNER_TEMP/out" $previous)
           echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
       - name: Sign the bundle (the only step that holds the signing key)
         env:

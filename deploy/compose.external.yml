@@ -3,6 +3,7 @@
 # only, at the fixed ports below; apply writes the host proxy's site blocks to $MEDHANTA_STATE/Caddyfile.host.
 # A new product gets the next free port here (never reuse or renumber one: the host proxy points at it).
 services:
+  # 127.0.0.1:8199 is the fast lane's standby copy (D-223, deploy/apply.ts STANDBY_PORT): never a product's port
   core: { ports: ["127.0.0.1:8100:3000"] }
   hello: { ports: ["127.0.0.1:8101:3000"] }
   logbook: { ports: ["127.0.0.1:8102:3000"] }
