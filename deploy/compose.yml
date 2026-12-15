@@ -332,6 +332,19 @@ services:
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
+  erp:                               # Medhanta ERP Connector (SAP S/4HANA, SAP ECC, SAP Business One, CSV/XLSX files), built from its own repo at the commit in apps/erp/manifest.json
+    image: medhanta/erp:${ERP_COMMIT:-none}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: [erp]
+    command: ["node", "dist/server/index.js"]   # apply.ts runs its migrations as erp_owner
+    env_file: ${MEDHANTA_STATE:-/var/lib/medhanta/state}/erp.env
+    environment: { PORT: "3000" }
+    volumes: [erp-data:/data]          # file drops (inbox, outbox); on a demo also the simulated SAP's data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
   caddy:
     image: caddy:2.10.2
     restart: unless-stopped
@@ -357,6 +370,7 @@ volumes:
   historian-edge-key:
   logbook-edge-buffer:
   logbook-edge-key:
+  erp-data:
   pgtls:
   pgca:
   caddy:

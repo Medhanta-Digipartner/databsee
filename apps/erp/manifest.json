@@ -1,0 +1,121 @@
+{
+  "product": "erp",
+  "database": "erp",
+  "permissions": [
+    {
+      "code": "erp.message.read",
+      "label": "See messages, ERP data, differences, mappings and settings"
+    },
+    {
+      "code": "erp.message.resolve",
+      "label": "Resend, mark done in the ERP by hand or cancel a queued message (with a reason)"
+    },
+    {
+      "code": "erp.message.resolve_gmp",
+      "label": "The same for GMP-critical messages (yield, release, block), with the password again"
+    },
+    {
+      "code": "erp.difference.decide",
+      "label": "Decide a difference between Medhanta and the ERP (with a reason)"
+    },
+    {
+      "code": "erp.mapping.draft",
+      "label": "Draft a mapping (Medhanta value to ERP value)"
+    },
+    {
+      "code": "erp.mapping.approve",
+      "label": "Approve or refuse a mapping drafted by another person"
+    },
+    {
+      "code": "erp.file.load",
+      "label": "Load ERP files (CSV or XLSX) and download outbound files"
+    },
+    {
+      "code": "erp.settings.manage",
+      "label": "Read, compare or check the connection now"
+    }
+  ],
+  "signon": {
+    "backchannel_logout": "/backchannel-logout"
+  },
+  "publishes": [
+    "erp_material_v1",
+    "erp_bom_v1",
+    "erp_order_v1",
+    "erp_batch_v1",
+    "erp_stock_v1",
+    "erp_goods_receipt_v1",
+    "erp_supplier_v1",
+    "erp_equipment_v1",
+    "erp_pm_order_v1",
+    "erp_pm_plan_v1",
+    "erp_message_v1",
+    "erp_outbox_v1"
+  ],
+  "reads": {
+    "master_data": [
+      "material_v1",
+      "product_v1",
+      "supplier_v1",
+      "equipment_v1"
+    ],
+    "truebatch": [
+      "batch_fact_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_capsules": [
+      "batch_fact_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_injectables": [
+      "batch_fact_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_liquids": [
+      "batch_fact_v1",
+      "material_use_v1"
+    ],
+    "truebatch_api": [
+      "batch_fact_v1",
+      "material_use_v1"
+    ],
+    "truebatch_packing": [
+      "packing_batch_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_capsules_packing": [
+      "packing_batch_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_injectables_packing": [
+      "packing_batch_v1",
+      "material_use_v1",
+      "batch_certification_v1"
+    ],
+    "truebatch_liquids_packing": [
+      "packing_batch_v1",
+      "material_use_v1"
+    ],
+    "lims": [
+      "coa_v1"
+    ],
+    "mms": [
+      "lot_v1"
+    ],
+    "logbook": [
+      "work_order_v1"
+    ],
+    "deviations": [
+      "deviation_v1"
+    ]
+  },
+  "source": {
+    "repo": "https://github.com/Medhanta-Digipartner/erp-connector",
+    "commit": "c868b21309e0d5694d37d7579a02a3bfe337cab2"
+  }
+}

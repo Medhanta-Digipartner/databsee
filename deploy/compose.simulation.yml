@@ -73,6 +73,7 @@ services:
   recruitment: *node
   ops: *node
   historian: *node
+  erp: *node
   truebatch: *node
   truebatch_packing: *node
   truebatch_injectables: *node

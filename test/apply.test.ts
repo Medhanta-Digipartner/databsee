@@ -1188,6 +1188,35 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
   });
 });
 
+describe('Medhanta ERP Connector (D-230)', () => {
+  const erp = { ...base, licences: ['hello', 'erp'], links: { hello: { master_data: ['equipment_v1'] }, erp: { master_data: ['material_v1', 'product_v1', 'supplier_v1', 'equipment_v1'] } } };
+  const raw = { ...rawSecrets, logins: { ...rawSecrets.logins, erp_app: PW }, oidc: { ...rawSecrets.oidc, clients: { ...rawSecrets.oidc.clients, erp: 'test-only-client-secret' } },
+    env: { erp: { ERP_KIND: 's4', ERP_URL: 'https://erp.example/sap/opu/odata/sap', ERP_USER: 'MEDHANTA_COMM', ERP_PASSWORD: 'test-only', ERP_FLOWS: 'O1' } } };
+
+  it('PL-01 the ERP Connector offers its 8 permission codes, all its own, with back-channel logout', () => {
+    const codes = manifest('erp').permissions.map((x) => x.code);
+    expect(codes).toEqual(['erp.message.read', 'erp.message.resolve', 'erp.message.resolve_gmp', 'erp.difference.decide', 'erp.mapping.draft', 'erp.mapping.approve', 'erp.file.load', 'erp.settings.manage']);
+    expect(manifest('erp').signon).toEqual({ backchannel_logout: '/backchannel-logout' });
+  });
+
+  it('PL-08 the ERP Connector gets its own database, login and sign-on at erp.<domain>, on host port 8123 behind an outside proxy; the ERP settings come from the secrets; it publishes the ERP data read only', () => {
+    const { config, secrets: s } = checkConfig(erp, raw);
+    const env = productEnv(config, s!, 'erp');
+    expect(Object.keys(env).sort()).toEqual(['ERP_DATABASE_URL', 'ERP_FLOWS', 'ERP_KIND', 'ERP_PASSWORD', 'ERP_URL', 'ERP_USER', 'MASTER_DATA_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI']);
+    expect(env.ERP_DATABASE_URL).toMatch(/^postgres:\/\/erp_app:.*@db:5432\/erp$/);
+    expect(env.OIDC_REDIRECT_URI).toBe('https://erp.ci.example/cb');
+    expect(caddyfile({ ...config, proxy: 'external' })).toContain('erp.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8123\n}');
+    expect(manifest('erp').publishes).toEqual(expect.arrayContaining(['erp_material_v1', 'erp_order_v1', 'erp_stock_v1', 'erp_message_v1']));
+    expect(() => checkConfig({ ...erp, links: { ...erp.links, erp: { ...erp.links.erp, truebatch: ['batch_fact_v1'] } } }, raw)).toThrow(/link erp -> truebatch: provider is not licensed/);
+  });
+
+  it('PL-10 the ERP Connector image is pinned to a full commit of its repo, migrated by the default migrator', () => {
+    expect(imageTags().ERP_COMMIT).toMatch(/^[0-9a-f]{40}$/);
+    expect(manifest('erp').source!.repo).toBe('https://github.com/Medhanta-Digipartner/erp-connector');
+    expect(manifest('erp').migrate).toBeUndefined();
+  });
+});
+
 describe('TrueBatch Liquids and TrueBatch Liquids Packing, two products from the Liquids repo (D-92)', () => {
   const md = ['equipment_v1', 'instrument_v1', 'room_v1', 'material_v1', 'product_v1'];
   const tl = {
