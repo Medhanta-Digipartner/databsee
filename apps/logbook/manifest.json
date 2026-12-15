@@ -182,12 +182,16 @@
       "document_v1"
     ],
     "historian": [
-      "maintenance_recommendation_v1"
+      "maintenance_recommendation_v1",
+      "tag_v1",
+      "tag_hourly_v1",
+      "excursion_v1",
+      "batch_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/maglesT-pharma-logbook",
-    "commit": "9b9018959af344d5181fc4cda0bd89411d72e9a5"
+    "commit": "ebef0a75c5fbaec3614e3acfb87af5cb015f5d37"
   },
   "workers_from": "historian"
 }
