@@ -32,3 +32,4 @@
 | 2026-12-15 | Plant to v1.28.65 (D-224): fast lane tooling (D-223); platform only |
 | 2026-12-15 | Plant to v1.28.66 (D-225): Logbook predictions on item pages, Calibration page (fast lane); logbook=480334cff49e6a0d12be8c85609d9359c3b74877 |
 | 2026-12-15 | Plant to v1.28.67: LEAD Home open exceptions and abnormalities |
+| 2026-12-15 | Plant to v1.28.68 (D-227): LEAD Predictive calibration tab, Home list 50 rows (logbook 2575bca); logbook=2575bca9bbf89ec6227123c14e6fe1b01837dc37 |
