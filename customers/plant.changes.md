@@ -27,3 +27,4 @@
 | 2026-12-14 | Plant to v1.28.60: QMS document text reader 2 |
 | 2026-12-14 | Plant to v1.28.61: CLEAR closes once all CAPAs are sent; step bar Next; QMS CAPA links |
 | 2026-12-15 | Plant to v1.28.62: Logbook plant screen check fixes |
+| 2026-12-15 | Plant to v1.28.63: LEAD predictive maintenance |
