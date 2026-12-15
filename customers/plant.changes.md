@@ -30,3 +30,4 @@
 | 2026-12-15 | Plant to v1.28.63: LEAD predictive maintenance |
 | 2026-12-15 | Plant to v1.28.64: LEAD predictive maintenance, calibration and breakdown snapshot |
 | 2026-12-15 | Plant to v1.28.65 (D-224): fast lane tooling (D-223); platform only |
+| 2026-12-15 | Plant to v1.28.66 (D-225): Logbook predictions on item pages, Calibration page (fast lane); logbook=480334cff49e6a0d12be8c85609d9359c3b74877 |
