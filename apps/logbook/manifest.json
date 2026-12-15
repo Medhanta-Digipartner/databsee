@@ -137,43 +137,62 @@
     ],
     "truebatch": [
       "batch_fact_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "reading_v1",
+      "deviation_note_v1"
     ],
     "truebatch_packing": [
       "equipment_use_v1",
-      "packing_batch_v1"
+      "packing_batch_v1",
+      "deviation_note_v1",
+      "line_check_v1"
     ],
     "truebatch_injectables": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "steriliser_cycle_v1"
+      "steriliser_cycle_v1",
+      "reading_v1",
+      "deviation_note_v1",
+      "filter_integrity_v1",
+      "inspection_v1"
     ],
     "truebatch_injectables_packing": [
       "equipment_use_v1",
-      "packing_batch_v1"
+      "packing_batch_v1",
+      "deviation_note_v1",
+      "line_check_v1"
     ],
     "recruitment": [
       "training_v1"
     ],
     "truebatch_capsules": [
       "batch_fact_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "reading_v1",
+      "deviation_note_v1"
     ],
     "truebatch_capsules_packing": [
       "packing_batch_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "deviation_note_v1",
+      "line_check_v1"
     ],
     "truebatch_liquids": [
       "batch_fact_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "reading_v1",
+      "deviation_note_v1"
     ],
     "truebatch_liquids_packing": [
       "packing_batch_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "deviation_note_v1"
     ],
     "truebatch_api": [
       "batch_fact_v1",
-      "equipment_use_v1"
+      "equipment_use_v1",
+      "reading_v1",
+      "deviation_note_v1"
     ],
     "lims": [
       "instrument_use_v1"
@@ -186,12 +205,14 @@
       "tag_v1",
       "tag_hourly_v1",
       "excursion_v1",
-      "batch_v1"
+      "batch_v1",
+      "cpv_parameter_v1",
+      "finding_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/maglesT-pharma-logbook",
-    "commit": "480334cff49e6a0d12be8c85609d9359c3b74877"
+    "commit": "c4e6483771677e7a6c175921ae7dec65adc34a8a"
   },
   "workers_from": "historian"
 }
