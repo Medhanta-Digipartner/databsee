@@ -191,3 +191,4 @@ Server: 187.126.126.5 (Hostinger KVM 8, Ubuntu 24.04.5), shared with the standal
 | 2026-12-14 | Platform release v1.28.61 (D-219): CLEAR closes once all CAPAs are sent; step bar Next; QMS CAPA links (audit 04a42fb, qms capa-number-link); qms=6c5cb4c48c9ddd9b8e4e4cef7006c7b1a88a0a54 audit=04a42fbd0350f8401da344fa3383957304eb57e3 |
 | 2026-12-15 | Platform release v1.28.62 (D-220): Logbook plant screen check fixes (logbook 3121c99); logbook=3121c99996a7ebd9cfb3cf48188d5ed7a554f139 |
 | 2026-12-15 | Platform release v1.28.63 (D-221): LEAD predictive maintenance (logbook 9b90189); logbook=9b9018959af344d5181fc4cda0bd89411d72e9a5 |
+| 2026-12-15 | Platform release v1.28.64 (D-222): LEAD predictive maintenance, calibration and breakdown snapshot (logbook ebef0a7); logbook=ebef0a75c5fbaec3614e3acfb87af5cb015f5d37 |
