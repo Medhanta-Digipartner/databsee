@@ -241,3 +241,4 @@
 | D-238 | 2026-12-16 | Release 1.28.79: Logbook 3bd770d (Logbook D-111): Home on-time completion counts an activity only once verified, where verification applies |
 | D-239 | 2026-12-16 | Release 1.28.80: Logbook a51a46c (Logbook D-112): /entries camera scan works in Android web views (muted inline autoplay, tap-to-start, clear permission messages), 'Search or pick from the list' first on the scan screen, photo fallback reads several sizes |
 | D-240 | 2026-12-16 | Release 1.28.81: Historian 4d1ba1d (D-7: CPV window holds the last value for step/sparse tags, whole run if none, 'no data' vs 'no range' messages, CPV page keeps the chosen parameter, Result column width on phones), QMS b7951db (D-40: PQR source wording) |
+| D-241 | 2026-12-16 | Release 1.28.82: Logbook fa19a43 (Logbook D-109): /entries scan screen asks for the camera once, shows the real error name, no 'not allowed' once the camera runs, jsQR fallback |
