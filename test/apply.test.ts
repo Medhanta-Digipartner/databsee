@@ -123,7 +123,7 @@ describe('PL-10 changes only through the config file, with change reference, tes
   it('every site sends the security headers (HSTS, nosniff, frame-ancestors none, referrer, permissions, CSP); docs/security-headers.md carries the same snippet', () => {
     const text = caddyfile(A);
     for (const h of ['Strict-Transport-Security "max-age=31536000"', 'X-Content-Type-Options "nosniff"', 'X-Frame-Options "DENY"',
-      'Referrer-Policy "strict-origin-when-cross-origin"', 'Permissions-Policy "camera=(), microphone=(), geolocation=()"', "frame-ancestors 'none'", "default-src 'self'"]) expect(text).toContain(h);
+      'Referrer-Policy "strict-origin-when-cross-origin"', 'Permissions-Policy "camera=(self), microphone=(self), geolocation=()"', "frame-ancestors 'none'", "default-src 'self'"]) expect(text).toContain(h);
     expect(text.match(/import security_headers/g)).toHaveLength(2);   // core and hello
     expect(text).not.toMatch(/script-src[^"]*unsafe-eval/);
     // R13-4: script-src is explicit on every page ('self' only); only the signature window's /cb adds 'unsafe-inline'.

@@ -314,7 +314,7 @@ export function securityHeaders(domain: string, snippet = 'security_headers', si
 \t\tX-Content-Type-Options "nosniff"
 \t\tX-Frame-Options "DENY"
 \t\tReferrer-Policy "strict-origin-when-cross-origin"
-\t\tPermissions-Policy "camera=(), microphone=(), geolocation=()"
+\t\tPermissions-Policy "camera=(self), microphone=(self), geolocation=()"
 \t}
 \t@page_policy not path /cb
 \theader @page_policy Content-Security-Policy "${CSP}"
