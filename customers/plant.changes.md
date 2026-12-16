@@ -38,3 +38,4 @@
 | 2026-12-15 | Plant to v1.28.71: ERP Connector licensed with a simulated SAP S/4HANA (demo only) and SAP's API sandbox for reads; change PLANT-ERP-001 |
 | 2026-12-16 | Plant to v1.28.72 (D-231): Owner 16 Dec: the predictive maintenance tab had no graph; logbook=43f3c5571640fce7333212ffd463c2f55dd72496 |
 | 2026-12-16 | Plant to v1.28.73 (D-232): Owner 16 Dec: toned-down app just for doing entries; logbook=f901f3272918daf5a774e93949a60bd225f8c5d8 |
+| 2026-12-16 | Plant to v1.28.74 (D-233): Owner 16 Dec: toned-down phone mode for audit checklists; audit=0ecc1c04c4f37ff6bcf06017133faca1eb31423e |
