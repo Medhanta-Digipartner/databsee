@@ -212,7 +212,7 @@
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/maglesT-pharma-logbook",
-    "commit": "fdea8e9abe62a11834e249552d67711356907cf7"
+    "commit": "43f3c5571640fce7333212ffd463c2f55dd72496"
   },
   "workers_from": "historian"
 }
