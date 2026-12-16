@@ -238,3 +238,4 @@
 | D-235 | 2026-12-16 | Release 1.28.76: Logbook 7a17762 (Logbook D-110): /entries item card shows End use / Complete repair / Verify above the Before-use check; mobile-shell/ folder (Android/iOS shells, not in the web image) |
 | D-236 | 2026-12-16 | Release 1.28.77: Historian 44b58d6 (D-3..D-5, migration 0016: CPV re-judge with current window as new row versions, signed; propose limits from per-batch window means with spec/physical exclusions; capability reason note), QMS 64075a4 (D-38: PQR prints why Ppk/Cpk not given) |
 | D-237 | 2026-12-16 | Release 1.28.78: Historian c04f3da (D-6: CPV row statistics inside the tag's CPV window = one basis for verdict, Ppk, reports and proposed limits; wider batch table; re-judge counts), QMS ebdc55c (D-39: PQR quotes only the newest CPV report per period) |
+| D-238 | 2026-12-16 | Release 1.28.79: Logbook 3bd770d (Logbook D-111): Home on-time completion counts an activity only once verified, where verification applies |
