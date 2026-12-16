@@ -42,3 +42,4 @@
 | 2026-12-16 | Plant to v1.28.75 (D-234): Bugs found while adding plant demo data for QRM/APQR/CPV/stability; qms=7329feb4b1b92f1d8a6a7a592a14e6f0b7fe5a81 historian=a5de60c11b72339567f930bbe6ad20d30a52c054 lims=989f929a11820ed1e0975e0480d3bed10d8ab760 |
 | 2026-12-16 | Plant to v1.28.76 (D-235): Owner 16 Dec: phone apps for entries; logbook=7a17762e66cd397ad47333af9763cb2de9f7fe83 |
 | 2026-12-16 | Plant to v1.28.77 (D-236): Screen check after 1.28.75: old CPV rows not re-judged, proposed limits too wide, Ppk reason missing; historian=44b58d6f50c590a01b40e522723d618c860ca3f8 qms=64075a48259ebcdb8a6c1614ab056c5f518a54c5 |
+| 2026-12-16 | Plant to v1.28.78 (D-237): Screen check after 1.28.77; historian=c04f3da9c7200c36bcf1f291f4ab44b52bd98f6c qms=ebdc55cdefcdd534c9e6abb3eb5b39e6b91ab2ea |
