@@ -45,3 +45,4 @@
 | 2026-12-16 | Plant to v1.28.78 (D-237): Screen check after 1.28.77; historian=c04f3da9c7200c36bcf1f291f4ab44b52bd98f6c qms=ebdc55cdefcdd534c9e6abb3eb5b39e6b91ab2ea |
 | 2026-12-16 | Plant to v1.28.79 (D-238): Owner 16 Dec: entries should reflect only after verification; logbook=3bd770d6a9d45ff722b607e42d58480786b3be22 |
 | 2026-12-16 | Plant to v1.28.80 (D-239): Owner phone test 16 Dec: no live camera in the app; logbook=a51a46ca00125b0af5af2e569e401a768c870e79 |
+| 2026-12-16 | Plant to v1.28.81 (D-240): Screen check after 1.28.78; historian=4d1ba1d5ae3fc9ba3eb3af2ee7dc2a6365f0836b qms=b7951dbde94f4ebed80e782a716744515f8687ca |
