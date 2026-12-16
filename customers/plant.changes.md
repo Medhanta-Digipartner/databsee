@@ -43,3 +43,4 @@
 | 2026-12-16 | Plant to v1.28.76 (D-235): Owner 16 Dec: phone apps for entries; logbook=7a17762e66cd397ad47333af9763cb2de9f7fe83 |
 | 2026-12-16 | Plant to v1.28.77 (D-236): Screen check after 1.28.75: old CPV rows not re-judged, proposed limits too wide, Ppk reason missing; historian=44b58d6f50c590a01b40e522723d618c860ca3f8 qms=64075a48259ebcdb8a6c1614ab056c5f518a54c5 |
 | 2026-12-16 | Plant to v1.28.78 (D-237): Screen check after 1.28.77; historian=c04f3da9c7200c36bcf1f291f4ab44b52bd98f6c qms=ebdc55cdefcdd534c9e6abb3eb5b39e6b91ab2ea |
+| 2026-12-16 | Plant to v1.28.79 (D-238): Owner 16 Dec: entries should reflect only after verification; logbook=3bd770d6a9d45ff722b607e42d58480786b3be22 |
