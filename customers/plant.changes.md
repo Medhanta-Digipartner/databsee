@@ -47,3 +47,4 @@
 | 2026-12-16 | Plant to v1.28.80 (D-239): Owner phone test 16 Dec: no live camera in the app; logbook=a51a46ca00125b0af5af2e569e401a768c870e79 |
 | 2026-12-16 | Plant to v1.28.81 (D-240): Screen check after 1.28.78; historian=4d1ba1d5ae3fc9ba3eb3af2ee7dc2a6365f0836b qms=b7951dbde94f4ebed80e782a716744515f8687ca |
 | 2026-12-16 | Plant to v1.28.82 (D-241): Owner phone test 16 Dec: camera shows 1 s then 'not allowed'; logbook=fa19a432eb5fc148ae066e6c0fdeaccc2a5a6050 |
+| 2026-12-17 | Plant to v1.28.83 (D-243): Owner 17 Dec: review said LEAD is confusing; mockups approved; logbook=189eabcfae8e8e2f60bd18cbf731b89d7e6b73a1 |
