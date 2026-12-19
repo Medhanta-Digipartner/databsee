@@ -34,6 +34,6 @@
     "truebatch_liquids_packing": ["material_use_v1"],
     "truebatch_api": ["material_use_v1"]
   },
-  "source": { "repo": "https://github.com/Medhanta-Digipartner/truebatch-injectabless", "commit": "82802608df65d44abee111535c9a0104804599bc", "dockerfile": "ops/packing.Dockerfile" },
+  "source": { "repo": "https://github.com/Medhanta-Digipartner/truebatch-injectabless", "commit": "168da251f51451e766b95a45e48fd246ae8f8f20", "dockerfile": "ops/packing.Dockerfile" },
   "migrate": { "command": ["node", "dist/packing/migrate.js"] }
 }

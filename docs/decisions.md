@@ -247,3 +247,4 @@
 | D-244 | 2026-12-17 | Release 1.28.84: LEAD: hover help on every screen part and plain status words (Logbook D-113) |
 | D-245 | 2026-12-19 | Release 1.28.85: Injectables batch record for an audit: line clearance checklist with LEAD status and HVAC readings, label codes at the line, critical parameters, reports of MMS, LEAD, QLIMS and Historian attached; MMS dispensed label carries a code |
 | D-246 | 2026-12-19 | Release 1.28.86: Injectables: a stage may clear its second room with its own line clearance step; headings of the batch record PDF never stand alone at the foot of a page |
+| D-247 | 2026-12-19 | Release 1.28.87: Injectables: the step screen and the batch record PDF show what the master wrote for a step (recipe and set points, acid and alkali, sensor and fault); checklists in rows, a short bar at the foot |
