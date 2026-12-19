@@ -246,3 +246,4 @@
 | D-243 | 2026-12-17 | Release 1.28.83: Logbook 189eabc (Logbook D-112): LEAD redesign - machine page with figure, health cards, tabs, cleaning-cycle diagram and timeline; Home renamed Logbook analytics (In use list removed, Dues explained); Exception register page; colourful magenta theme, diagrams, animations; phone header fix |
 | D-244 | 2026-12-17 | Release 1.28.84: LEAD: hover help on every screen part and plain status words (Logbook D-113) |
 | D-245 | 2026-12-19 | Release 1.28.85: Injectables batch record for an audit: line clearance checklist with LEAD status and HVAC readings, label codes at the line, critical parameters, reports of MMS, LEAD, QLIMS and Historian attached; MMS dispensed label carries a code |
+| D-246 | 2026-12-19 | Release 1.28.86: Injectables: a stage may clear its second room with its own line clearance step; headings of the batch record PDF never stand alone at the foot of a page |
