@@ -50,3 +50,4 @@
 | 2026-12-17 | Plant to v1.28.83 (D-243): Owner 17 Dec: review said LEAD is confusing; mockups approved; logbook=189eabcfae8e8e2f60bd18cbf731b89d7e6b73a1 |
 | 2026-12-17 | Plant to v1.28.84 (D-244): Owner asked for simple hover explanations on everything; approved the test-copy pictures; logbook=bc2874307ddb7313e9d1bbd43bb52fe8dcd2f9fb |
 | 2026-12-19 | Plant to v1.28.85 (D-245): Client review of the injectables batch record 19 Dec; truebatch_injectables=033605f06ac969c89843fdf737b12b224cf3c838 mms=7b85c27e7944db8209ddf607c5e240660f1a2b49 |
+| 2026-12-19 | Plant to v1.28.86 (D-246): Found while running the client's demo batch TI260022, 20 Dec; truebatch_injectables=82802608df65d44abee111535c9a0104804599bc |
