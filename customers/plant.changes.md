@@ -53,3 +53,4 @@
 | 2026-12-19 | Plant to v1.28.86 (D-246): Found while running the client's demo batch TI260022, 20 Dec; truebatch_injectables=82802608df65d44abee111535c9a0104804599bc |
 | 2026-12-19 | Plant to v1.28.87 (D-247): Found while working the client's demo batch TI260022 on the screens, 20 Dec; truebatch_injectables=168da251f51451e766b95a45e48fd246ae8f8f20 |
 | 2026-12-19 | Plant to v1.28.88 (D-248): Owner: demo batch TI260022 without the waiting times; truebatch_injectables=e50f9e6c599b19a2f4f74184b5fd4143a96ee94f |
+| 2026-12-19 | Plant to v1.28.89 (D-249): Easier to read and audit (client's demo batch TI260022); truebatch_injectables=273bed2ac1beb4301ed66d481af67e1e52e76ac8 |
