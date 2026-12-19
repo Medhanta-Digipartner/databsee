@@ -931,8 +931,9 @@ describe('TrueBatch Injectables, its own product from its own repo (D-43)', () =
   it('PL-08 every view Injectables reads is published by its provider', () => {
     const reads = manifest('truebatch_injectables').reads!;
     // + qual (the line's media fill) and recruitment (training to sign, TI-32): D-74.
-    expectEditionReads('truebatch_injectables', ['qual', 'recruitment', 'master_data', 'deviations', 'qms', 'logbook', 'mms', 'lims']);
-    for (const provider of ['qual', 'recruitment', 'deviations', 'qms', 'logbook', 'mms'])
+    // + historian (machine and HVAC readings attached to the batch record) and logbook entry_v1 (how a machine was accepted): D-245.
+    expectEditionReads('truebatch_injectables', ['qual', 'recruitment', 'master_data', 'deviations', 'qms', 'logbook', 'historian', 'mms', 'lims']);
+    for (const provider of ['qual', 'recruitment', 'deviations', 'qms', 'logbook', 'mms', 'historian'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
   });
 
