@@ -56,3 +56,4 @@
 | 2026-12-19 | Plant to v1.28.89 (D-249): Easier to read and audit (client's demo batch TI260022); truebatch_injectables=273bed2ac1beb4301ed66d481af67e1e52e76ac8 |
 | 2026-12-19 | Plant to v1.28.90 (D-250): Auditors follow these links first (client's demo batch TI260022); truebatch_injectables=c5af8fd6e00b153689888663162a736050899855 |
 | 2026-12-20 | Plant to v1.28.91 (D-251): Auditable packing record for injectables; truebatch_injectables=0c23e047a3e5c3c1d82c5c866f2b6508327561ae |
+| 2026-12-20 | Plant to v1.28.92 (D-252): End of run checks wait for the end of the run; truebatch_injectables=2884508550a42ac310a98ca9f1331c2ae206b472 |
