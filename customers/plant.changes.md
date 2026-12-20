@@ -58,3 +58,4 @@
 | 2026-12-20 | Plant to v1.28.91 (D-251): Auditable packing record for injectables; truebatch_injectables=0c23e047a3e5c3c1d82c5c866f2b6508327561ae |
 | 2026-12-20 | Plant to v1.28.92 (D-252): End of run checks wait for the end of the run; truebatch_injectables=2884508550a42ac310a98ca9f1331c2ae206b472 |
 | 2026-12-20 | Plant to v1.28.93 (D-253): Voice notes on in LEAD; platform only |
+| 2026-12-20 | Plant to v1.28.94 (D-254): Voice notes on in LEAD; platform only |
