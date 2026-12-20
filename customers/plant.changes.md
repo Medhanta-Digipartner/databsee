@@ -64,3 +64,4 @@
 | 2026-12-20 | Plant to v1.28.97 (D-257): Equipment and area logbook in the records; truebatch_injectables=c87a62f43d16db02a9de793466f8c65d68dd557f |
 | 2026-12-20 | Plant to v1.28.98 (D-258): Equipment logbook details; truebatch_injectables=1083bc9865d7381a8e8b07f228b73ac8aab31f30 |
 | 2026-12-20 | Plant to v1.28.99 (D-259): Room period in the logbook report; truebatch_injectables=25183674e1235f2e36fa5490cfc73782eb09224f |
+| 2026-12-20 | Plant to v1.28.100 (D-260): Ask about this record; truebatch_injectables=b42312b64453a47a9d7ccca615a32c60c2064f1f |
