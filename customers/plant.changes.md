@@ -59,3 +59,4 @@
 | 2026-12-20 | Plant to v1.28.92 (D-252): End of run checks wait for the end of the run; truebatch_injectables=2884508550a42ac310a98ca9f1331c2ae206b472 |
 | 2026-12-20 | Plant to v1.28.93 (D-253): Voice notes on in LEAD; platform only |
 | 2026-12-20 | Plant to v1.28.94 (D-254): Voice notes on in LEAD; platform only |
+| 2026-12-20 | Plant to v1.28.95 (D-255): Complete packing record and deviation reports; truebatch_injectables=891d9c95802b7b8e54e81ddb9aa4a35fedcafde1 |
