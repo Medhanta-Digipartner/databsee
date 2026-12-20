@@ -65,3 +65,4 @@
 | 2026-12-20 | Plant to v1.28.98 (D-258): Equipment logbook details; truebatch_injectables=1083bc9865d7381a8e8b07f228b73ac8aab31f30 |
 | 2026-12-20 | Plant to v1.28.99 (D-259): Room period in the logbook report; truebatch_injectables=25183674e1235f2e36fa5490cfc73782eb09224f |
 | 2026-12-20 | Plant to v1.28.100 (D-260): Ask about this record; truebatch_injectables=b42312b64453a47a9d7ccca615a32c60c2064f1f |
+| 2026-12-20 | Plant to v1.28.101 (D-261): Tablets and Capsules records as complete as Injectables; summary and new look; truebatch=cc36fc50cc03a92788e5f9b096b1bb8b5a27b6af truebatch_capsules=b5777b32c06cdcdae76cb8a8d0f131623ff6af61 truebatch_injectables=02371a276552ce20d87312c9527264fc17af38f5 |
