@@ -282,7 +282,7 @@ button{width:100%;margin-top:10px;padding:11px 16px;border-radius:8px;border:0;b
 <p class="for">${esc(p.name)}</p>
 <h1>${esc(title)}</h1>
 ${o.reauth ? '<p class="m">Enter your password again to confirm it is you.</p>' : ''}
-${o.change ? '<p class="m">Your password is temporary or has expired. Choose a new one (at least ${MIN_PASSWORD_LENGTH} characters, not a common password).</p>' : ''}
+${o.change ? `<p class="m">Your password is temporary or has expired. Choose a new one (at least ${MIN_PASSWORD_LENGTH} characters, not a common password).</p>` : ''}
 ${field('Login ID', 'login', 'text', o.login, 'username')}
 ${field(o.change ? 'Current password' : 'Password', 'password', 'password', '', 'current-password')}
 ${o.reauth ? '' : '<label>Authenticator code (only if you use two-step sign-in)<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11"></label>'}
