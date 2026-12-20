@@ -348,8 +348,11 @@ links:
       - product_v1
     deviations:
       - deviation_v1
+      - deviation_detail_v1
+      - capa_v1
     qms:
       - change_v1
+      - capa_v1
     logbook:
       - equipment_status_v1
       - entry_v1
@@ -391,6 +394,7 @@ links:
     truebatch_injectables:
       - batch_fact_v1
       - material_use_v1
+      - batch_record_v1
     mms:
       - lot_v1
       - lot_test_v1
@@ -404,8 +408,11 @@ links:
       - excursion_v1
     deviations:
       - deviation_v1
+      - deviation_detail_v1
+      - capa_v1
     qms:
       - change_v1
+      - capa_v1
     recruitment:
       - training_v1
     lims:

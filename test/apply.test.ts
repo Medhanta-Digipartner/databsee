@@ -923,7 +923,7 @@ describe('TrueBatch Injectables, its own product from its own repo (D-43)', () =
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-injectables.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8113\n}');
     expect(caddyfile(config)).toContain('truebatch-injectables.ci.example {\n  import security_headers\n  reverse_proxy truebatch_injectables:3000\n}');
     expect(ti.links.truebatch_injectables.master_data).toEqual(manifest('truebatch_injectables').reads!.master_data);
-    expect(manifest('truebatch_injectables').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'steriliser_cycle_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'filter_integrity_v1', 'filtration_v1', 'inspection_v1', 'batch_certification_v1']);   // D-200 auditor views round 2   // D-114 cycles for the Logbook
+    expect(manifest('truebatch_injectables').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'steriliser_cycle_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'filter_integrity_v1', 'filtration_v1', 'inspection_v1', 'batch_certification_v1', 'batch_record_v1']);   // D-200 auditor views round 2   // D-255 the released batch record for the packing record   // D-114 cycles for the Logbook
     expect(manifest('logbook').reads!.truebatch_injectables).toEqual(['batch_fact_v1', 'equipment_use_v1', 'steriliser_cycle_v1', 'reading_v1', 'deviation_note_v1', 'filter_integrity_v1', 'inspection_v1']);   // D-123 the Logbook reads them (Logbook D-78)
     expect(() => checkConfig({ ...ti, licences: ['hello'] }, raw)).toThrow(/link reader "truebatch_injectables" is not licensed/);
   });
@@ -1027,7 +1027,7 @@ describe('TrueBatch Injectables Packing, a second product from the Injectables r
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch-injectables-packing.ci.example/cb');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-injectables-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8114\n}');
     const reads = manifest('truebatch_injectables_packing').reads!;
-    expect(reads.truebatch_injectables).toEqual(['batch_fact_v1', 'material_use_v1']);
+    expect(reads.truebatch_injectables).toEqual(['batch_fact_v1', 'material_use_v1', 'batch_record_v1']);   // D-255
     for (const provider of ['truebatch_injectables', 'mms', 'logbook', 'deviations', 'qms'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
     expect(() => checkConfig({ ...tip, links: { ...tip.links, truebatch_injectables_packing: { ...tip.links.truebatch_injectables_packing, truebatch_injectables: ['batch_fact_v1'] } } }, raw))
