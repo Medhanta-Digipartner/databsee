@@ -396,6 +396,12 @@ links:
       - lot_test_v1
     logbook:
       - equipment_status_v1
+      - entry_v1
+    historian:
+      - tag_v1
+      - tag_hourly_v1
+      - cpv_parameter_v1
+      - excursion_v1
     deviations:
       - deviation_v1
     qms:
