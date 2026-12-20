@@ -60,3 +60,4 @@
 | 2026-12-20 | Plant to v1.28.93 (D-253): Voice notes on in LEAD; platform only |
 | 2026-12-20 | Plant to v1.28.94 (D-254): Voice notes on in LEAD; platform only |
 | 2026-12-20 | Plant to v1.28.95 (D-255): Complete packing record and deviation reports; truebatch_injectables=891d9c95802b7b8e54e81ddb9aa4a35fedcafde1 |
+| 2026-12-20 | Plant to v1.28.96 (D-256): Deviation report details; truebatch_injectables=1e4fa44cd743b941215a6b2c4f9233ffee1fd405 |
