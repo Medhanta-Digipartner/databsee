@@ -611,8 +611,8 @@ describe('TrueBatch Tablets, a product kept in its own repo (D-27)', () => {
     expect(env.MASTER_DATA_DATABASE_URL).toMatch(/^postgres:\/\/truebatch_app:.*@db:5432\/master_data$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch.ci.example/cb');
     expect(tb.links.truebatch.master_data).toEqual(manifest('truebatch').reads!.master_data);
-    expectEditionReads('truebatch', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims', 'ops']);   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
-    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1']);   // D-200 auditor views round 2   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
+    expectEditionReads('truebatch', ['master_data', 'deviations', 'qms', 'logbook', 'historian', 'mms', 'recruitment', 'lims', 'ops']);   // historian: the reports attached to the record (D-261)   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
+    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1', 'batch_record_v1']);   // D-200 auditor views round 2   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
     expect(() => checkConfig({ ...tb, links: { ...tb.links, truebatch: { ...tb.links.truebatch, deviations: ['deviation_v1'] } } }, raw))
       .toThrow(/link truebatch -> deviations: provider is not licensed/);
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8110\n}');
@@ -706,8 +706,8 @@ describe('TrueBatch Tablets Packing, a second product from the TrueBatch repo (D
 
   it('PL-08 the Packing links: every view read is published by its provider; each provider URL comes only with its link', () => {
     const reads = manifest('truebatch_packing').reads!;
-    expectEditionReads('truebatch_packing', ['master_data', 'truebatch', 'mms', 'logbook', 'deviations', 'qms', 'recruitment', 'lims', 'ops']);   // training_v1 (TB-23)
-    expect(reads.truebatch).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1']);   // the bulk batch's open deviations block packing release (S24)
+    expectEditionReads('truebatch_packing', ['master_data', 'truebatch', 'mms', 'logbook', 'historian', 'deviations', 'qms', 'recruitment', 'lims', 'ops']);   // training_v1 (TB-23)
+    expect(reads.truebatch).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1', 'batch_record_v1']);   // the bulk batch's open deviations block packing release (S24)
     for (const provider of ['truebatch', 'mms', 'logbook', 'deviations', 'qms'])
       expect(reads[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), provider).toEqual([]);
     const all = {
@@ -1077,7 +1077,7 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-capsules.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8115\n}');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-capsules-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8116\n}');
     expect(caddyfile(config)).toContain('truebatch-capsules.ci.example {\n  import security_headers\n  reverse_proxy truebatch_capsules:3000\n}');
-    expect(manifest('truebatch_capsules').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1']);   // D-200 auditor views round 2   // D-129 readings for CPV
+    expect(manifest('truebatch_capsules').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1', 'batch_record_v1']);   // D-200 auditor views round 2   // D-129 readings for CPV
     expect(manifest('truebatch_capsules_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'pack_v1', 'step_signature_v1', 'master_version_v1', 'printed_material_v1', 'line_check_v1', 'batch_certification_v1']);   // D-200 auditor views round 2   // D-194: pack_v1
     expect(() => checkConfig({ ...tc, licences: ['hello', 'truebatch_capsules_packing'], links: { hello: tc.links.hello, truebatch_capsules_packing: { master_data: md } } }, raw)).not.toThrow();
     expect(() => checkConfig({ ...tc, licences: ['hello'] }, raw)).toThrow(/link reader "truebatch_capsules" is not licensed/);
@@ -1087,9 +1087,9 @@ describe('TrueBatch Capsules and TrueBatch Capsules Packing, two products from t
     const reads = manifest('truebatch_capsules').reads!;
     const { ops: _ops, ...tb } = manifest('truebatch').reads!;   // Operations' running-batch panel is Tablets only (1.26.26)
     expect(withoutEditions(reads)).toEqual({ ...withoutEditions(tb), master_data: tb.master_data!.filter((v) => v !== 'item_link_v1') });
-    expectEditionReads('truebatch_capsules', ['master_data', 'deviations', 'qms', 'logbook', 'mms', 'recruitment', 'lims']);
+    expectEditionReads('truebatch_capsules', ['master_data', 'deviations', 'qms', 'logbook', 'historian', 'mms', 'recruitment', 'lims']);
     const preads = manifest('truebatch_capsules_packing').reads!;
-    expect(preads.truebatch_capsules).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1']);
+    expect(preads.truebatch_capsules).toEqual(['batch_fact_v1', 'deviation_note_v1', 'material_use_v1', 'batch_record_v1']);
     for (const [r, p] of [[reads, 'truebatch_capsules'], [preads, 'truebatch_capsules_packing']] as const)
       for (const provider of Object.keys(r).filter((x) => x !== 'master_data'))
         expect(r[provider]!.filter((v) => !manifest(provider).publishes.includes(v)), `${p} -> ${provider}`).toEqual([]);
