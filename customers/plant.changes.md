@@ -55,3 +55,4 @@
 | 2026-12-19 | Plant to v1.28.88 (D-248): Owner: demo batch TI260022 without the waiting times; truebatch_injectables=e50f9e6c599b19a2f4f74184b5fd4143a96ee94f |
 | 2026-12-19 | Plant to v1.28.89 (D-249): Easier to read and audit (client's demo batch TI260022); truebatch_injectables=273bed2ac1beb4301ed66d481af67e1e52e76ac8 |
 | 2026-12-19 | Plant to v1.28.90 (D-250): Auditors follow these links first (client's demo batch TI260022); truebatch_injectables=c5af8fd6e00b153689888663162a736050899855 |
+| 2026-12-20 | Plant to v1.28.91 (D-251): Auditable packing record for injectables; truebatch_injectables=0c23e047a3e5c3c1d82c5c866f2b6508327561ae |
