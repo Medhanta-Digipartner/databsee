@@ -71,3 +71,4 @@
 | 2026-12-26 | Plant to v1.28.104 (D-264): CLEAR remove several departments together; audit=60c241b1a530a4ca0ed550b79240526888b7ad6b |
 | 2026-12-27 | Plant to v1.28.105 (D-265): CLEAR multi-area remove + text boxes grow + route race fix; audit=8727a2c6aab5b4cb7920d6ea7cc6fe616194f6f8 |
 | 2026-12-27 | Plant to v1.28.106 (D-266): CLEAR four sections: schedule, auditor qualification, external audit, vendor audit, gap assessment; audit=7f003a686def50b2a61126843f4062356ecdcbe0 |
+| 2026-12-27 | Plant to v1.28.107 (D-267): CLEAR four sections fixes; audit=bf0c8148b27170d2e425477ccf77018552cb31b5 |
