@@ -70,3 +70,4 @@
 | 2026-12-24 | Plant to v1.28.103 (D-263): Owner 24 Dec: packing records had a page with only the Decision line; bioburden result in CFU/100 mL could not be picked; truebatch=2f87d6be353c94d73a77de62011773eedcc419e3 truebatch_capsules=4e8fcb0a8d31a67422954bbe5b01a33922872d16 truebatch_injectables=0d6ad3adf6334e8436e56cefba47fd31684d24db |
 | 2026-12-26 | Plant to v1.28.104 (D-264): CLEAR remove several departments together; audit=60c241b1a530a4ca0ed550b79240526888b7ad6b |
 | 2026-12-27 | Plant to v1.28.105 (D-265): CLEAR multi-area remove + text boxes grow + route race fix; audit=8727a2c6aab5b4cb7920d6ea7cc6fe616194f6f8 |
+| 2026-12-27 | Plant to v1.28.106 (D-266): CLEAR four sections: schedule, auditor qualification, external audit, vendor audit, gap assessment; audit=7f003a686def50b2a61126843f4062356ecdcbe0 |
