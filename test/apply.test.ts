@@ -1160,10 +1160,15 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
   const ac = { ...base, licences: ['hello', 'audit'], links: { hello: { master_data: ['equipment_v1'] }, audit: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'] } } };
   const raw = { ...rawSecrets, logins: { ...rawSecrets.logins, audit_app: PW }, oidc: { ...rawSecrets.oidc, clients: { ...rawSecrets.oidc.clients, audit: 'test-only-client-secret' } } };
 
-  it('PL-01 CLEAR offers its 6 role codes (D-204: HoD, lead auditor, audit team, final approver; D-205: viewer of closed audits), all its own, with back-channel logout', () => {
+  it('PL-01 CLEAR offers its 9 codes (D-204: HoD, lead auditor, audit team, final approver; D-205: viewer of closed audits; External audit, Vendor audit, Gap assessment), all its own, with back-channel logout', () => {
     const codes = manifest('audit').permissions.map((x) => x.code);
-    expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close', 'audit.view']);
-    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1'], qms: ['document_text_v1', 'capa_v1'] });   // D-217: reads back its CAPAs in QMS
+    expect(codes).toEqual(['audit.template.setup', 'audit.template.finalise', 'audit.audit.perform', 'audit.audit.verify', 'audit.audit.close', 'audit.view',
+      'audit.external.manage', 'audit.vendor.manage', 'audit.gaps.view']);   // CLEAR D59 / D61: the External audit, Vendor audit and Gap assessment sections
+    expect(manifest('audit').reads).toEqual({ identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'product_v1', 'supplier_v1'],
+      qms: ['document_text_v1', 'capa_v1', 'capa_extension_v1', 'supplier_approval_v1'], recruitment: ['training_v1'] });   // D-217: reads back its CAPAs in QMS   // CLEAR D59 / D61: suppliers, supplier approvals, CAPA due-date moves   // CLEAR D60: auditor training from TIDE
+    // every view CLEAR reads is published by its provider (master data and identity are core's own databases)
+    for (const [provider, views] of Object.entries(manifest('audit').reads!))
+      if (provider !== 'master_data' && provider !== 'identity') expect(views.filter((v) => !manifest(provider).publishes.includes(v)), `audit -> ${provider}`).toEqual([]);
     // D-205: the AI features reach the CLEAR AI bridge on the host through a mounted unix socket folder, never a port
     const cmp = readFileSync(path.join(ROOT, 'deploy/compose.yml'), 'utf8');
     expect(cmp).toContain('      - "/run/clear-ai:/run/clear-ai"');
@@ -1177,6 +1182,10 @@ describe('Medhanta CLEAR, the audit checklist (D-142)', () => {
     const env = productEnv(config, s!, 'audit');
     expect(Object.keys(env).sort()).toEqual(['AUDIT_DATABASE_URL', 'IDENTITY_DATABASE_URL', 'MASTER_DATA_DATABASE_URL', 'OIDC_CLIENT_SECRET', 'OIDC_ISSUER', 'OIDC_REDIRECT_URI']);
     expect(env.AUDIT_DATABASE_URL).toMatch(/^postgres:\/\/audit_app:.*@db:5432\/audit$/);
+    // a linked provider's URL comes from the site's links (CLEAR D60: TIDE training -> RECRUITMENT_DATABASE_URL)
+    const { config: c2, secrets: s2 } = checkConfig({ ...ac, licences: [...ac.licences, 'recruitment'], links: { ...ac.links, audit: { ...ac.links.audit, recruitment: ['training_v1'] } } },
+      { ...raw, logins: { ...raw.logins, recruitment_app: PW }, oidc: { ...raw.oidc, clients: { ...raw.oidc.clients, recruitment: 'test-only-client-secret' } } });
+    expect(productEnv(c2, s2!, 'audit').RECRUITMENT_DATABASE_URL).toMatch(/^postgres:\/\/audit_app:.*@db:5432\/recruitment$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://audit.ci.example/cb');
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('audit.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8121\n}');
     expect(manifest('audit').publishes).toEqual(['capa_request_v1']);   // D-217: CAPAs sent to QMS, filed there by QMS

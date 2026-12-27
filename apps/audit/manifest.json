@@ -4,7 +4,7 @@
   "permissions": [
     {
       "code": "audit.template.setup",
-      "label": "HoD: make template shells and pick their lead auditor, re-open audits"
+      "label": "HoD: make template shells and pick their lead auditor, re-open audits, plan the internal audit schedule, keep auditor qualification"
     },
     {
       "code": "audit.template.finalise",
@@ -25,6 +25,18 @@
     {
       "code": "audit.view",
       "label": "View closed audits"
+    },
+    {
+      "code": "audit.external.manage",
+      "label": "External audits: record audits and observations, prepare the compliance report, send CAPAs to QMS"
+    },
+    {
+      "code": "audit.vendor.manage",
+      "label": "Vendor audits: keep the supplier list, plan and record supplier audits, review supplier responses"
+    },
+    {
+      "code": "audit.gaps.view",
+      "label": "Gap assessment: see the summary of gaps from internal and external audits"
     }
   ],
   "signon": {
@@ -41,15 +53,21 @@
     "master_data": [
       "room_v1",
       "equipment_v1",
-      "product_v1"
+      "product_v1",
+      "supplier_v1"
     ],
     "qms": [
       "document_text_v1",
-      "capa_v1"
+      "capa_v1",
+      "capa_extension_v1",
+      "supplier_approval_v1"
+    ],
+    "recruitment": [
+      "training_v1"
     ]
   },
   "source": {
     "repo": "https://github.com/Medhanta-Digipartner/audit-insp-syste",
-    "commit": "8727a2c6aab5b4cb7920d6ea7cc6fe616194f6f8"
+    "commit": "7f003a686def50b2a61126843f4062356ecdcbe0"
   }
 }
