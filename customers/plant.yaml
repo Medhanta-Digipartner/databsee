@@ -542,9 +542,14 @@ links:
       - room_v1
       - equipment_v1
       - product_v1
+      - supplier_v1
     qms:
       - document_text_v1
       - capa_v1
+      - capa_extension_v1
+      - supplier_approval_v1
+    recruitment:
+      - training_v1
   lims:
     master_data:
       - equipment_v1
