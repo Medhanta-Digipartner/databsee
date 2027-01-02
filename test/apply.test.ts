@@ -455,7 +455,7 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     ...base, licences: ['hello', 'logbook', 'deviations'],
     links: {
       hello: { master_data: ['equipment_v1'] },
-      deviations: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'instrument_v1', 'product_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
+      deviations: { identity: ['employee_v1', 'permission_grant_v1'], master_data: ['room_v1', 'equipment_v1', 'instrument_v1', 'product_v1', 'supplier_v1'], logbook: ['equipment_v1', 'entry_v1', 'calibration_v1', 'logbook_sop_v1', 'overdue_v1'] },
     },
   };
   const raw = {
@@ -479,18 +479,20 @@ describe('Deviations & CAPA, a product kept in its own repo (Deviations D-42)', 
     expect(env.LOGBOOK_DATABASE_URL).toMatch(/^postgres:\/\/deviations_app:.*@db:5432\/logbook$/);
     expect(env.OIDC_REDIRECT_URI).toBe('https://deviations.ci.example/cb');
     const { truebatch: fromTrueBatch, truebatch_packing: fromPacking, truebatch_injectables: fromInjectables, truebatch_injectables_packing: fromInjectablesPacking,
-      truebatch_capsules: fromCapsules, truebatch_capsules_packing: fromCapsulesPacking, truebatch_liquids: fromLiquids, truebatch_liquids_packing: fromLiquidsPacking, truebatch_api: fromApi, lims: fromLims, qms: fromQms, ops: fromOps, historian: fromHistorian, ...reads } = manifest('deviations').reads!;
+      truebatch_capsules: fromCapsules, truebatch_capsules_packing: fromCapsulesPacking, truebatch_liquids: fromLiquids, truebatch_liquids_packing: fromLiquidsPacking, truebatch_api: fromApi, lims: fromLims, qms: fromQms, ops: fromOps, historian: fromHistorian, mms: fromMms, recruitment: fromRecruitment, ...reads } = manifest('deviations').reads!;
     expect(fromOps).toEqual(['cpv_signal_v1']);   // D-129 CPV signals QA sent (Deviations D-66)
-    expect(fromHistorian).toEqual(['deviation_note_v1']);   // Historian deviation notes once licensed (Deviations D-70)
+    expect(fromHistorian).toEqual(['deviation_note_v1', 'batch_v1', 'excursion_v1', 'finding_v1', 'tag_v1', 'tag_hourly_v1']);   // Historian deviation notes once licensed (Deviations D-70); D-270 tags, excursions, findings, batches for DIVE
+    expect(fromMms).toEqual(['dispense_v1', 'lot_v1', 'lot_test_v1']);   // D-270 weighings and lots for DIVE (Deviations D-77)
+    expect(fromRecruitment).toEqual(['training_v1']);   // D-270 training records for DIVE (Deviations D-77)
     expect(fromQms).toEqual(['capa_v1']);   // QMS owns CAPA while linked (Deviations D-63, QMS D-23)
-    expect(fromLims).toEqual(['oos_v1', 'instrument_use_v1']);   // OOS phase II picked from LIMS once licensed (Deviations D-60, D-109); instruments used (D-95 readers round 2)
+    expect(fromLims).toEqual(['oos_v1', 'instrument_use_v1', 'sample_v1', 'result_v1', 'oos_investigation_v1', 'result_people_v1', 'lab_item_use_v1', 'lab_item_v1', 'analyst_training_v1']);   // OOS phase II picked from LIMS once licensed (Deviations D-60, D-109); instruments used (D-95 readers round 2); D-270 lab data for DIVE
     expect(dev.links.deviations).toEqual(reads);
-    expect(fromTrueBatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch once licensed (Deviations D-51, D-28)
-    expect(fromPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch Tablets Packing once licensed (Deviations D-53, D-31; D-57 reads its batches and uses)
-    expect(fromInjectables).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch Injectables once licensed (Deviations D-54, D-48; D-57)
-    expect(fromInjectablesPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // TrueBatch Injectables Packing once licensed (Deviations D-55; D-57)
-    for (const r of [fromCapsules, fromLiquids, fromApi]) expect(r).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // Capsules, Oral Liquids, API once licensed (Deviations D-59)
-    for (const r of [fromCapsulesPacking, fromLiquidsPacking]) expect(r).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // their packing products (Deviations D-59)
+    expect(fromTrueBatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // TrueBatch once licensed (Deviations D-51, D-28); D-270 materials used
+    expect(fromPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // TrueBatch Tablets Packing once licensed (Deviations D-53, D-31; D-57 reads its batches and uses)
+    expect(fromInjectables).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // TrueBatch Injectables once licensed (Deviations D-54, D-48; D-57)
+    expect(fromInjectablesPacking).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // TrueBatch Injectables Packing once licensed (Deviations D-55; D-57)
+    for (const r of [fromCapsules, fromLiquids, fromApi]) expect(r).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // Capsules, Oral Liquids, API once licensed (Deviations D-59)
+    for (const r of [fromCapsulesPacking, fromLiquidsPacking]) expect(r).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // their packing products (Deviations D-59)
     expect(manifest('deviations').publishes).toEqual(['capa_v1', 'deviation_v1', 'deviation_detail_v1']);   // read by the QMS through a link (Deviations D-40); D-190 one row per deviation for the auditor (Deviations D-71)
   });
 
@@ -612,7 +614,7 @@ describe('TrueBatch Tablets, a product kept in its own repo (D-27)', () => {
     expect(env.OIDC_REDIRECT_URI).toBe('https://truebatch.ci.example/cb');
     expect(tb.links.truebatch.master_data).toEqual(manifest('truebatch').reads!.master_data);
     expectEditionReads('truebatch', ['master_data', 'deviations', 'qms', 'logbook', 'historian', 'mms', 'recruitment', 'lims', 'ops']);   // historian: the reports attached to the record (D-261)   // lims: CoAs and results (round 40, D-109)   // training_v1 (TB-23)
-    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1', 'batch_record_v1', 'paper_batch_v1']);   // D-268: batches migrated from paper (TrueBatch 0054)   // D-200 auditor views round 2   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
+    expect(manifest('truebatch').publishes).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1', 'lab_request_v1', 'reading_v1', 'master_lab_field_v1', 'batch_requirement_v1', 'step_signature_v1', 'master_version_v1', 'batch_certification_v1', 'batch_record_v1', 'paper_batch_v1', 'stoppage_v1']);   // D-270: line stoppages for the suite board (TrueBatch 0056)   // D-268: batches migrated from paper (TrueBatch 0054)   // D-200 auditor views round 2   // D-151 BOM lines for MMS dispensing; D-135 in-process lab fields of masters for LIMS; D-112 in-process lab requests; D-128 readings for CPV
     expect(() => checkConfig({ ...tb, links: { ...tb.links, truebatch: { ...tb.links.truebatch, deviations: ['deviation_v1'] } } }, raw))
       .toThrow(/link truebatch -> deviations: provider is not licensed/);
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8110\n}');
@@ -626,7 +628,7 @@ describe('TrueBatch Tablets, a product kept in its own repo (D-27)', () => {
       expect(views.filter((v) => !manifest(provider).publishes.includes(v)), `${reader} -> ${provider}`).toEqual([]);
     }
     expect(manifest('logbook').reads!.truebatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'reading_v1', 'deviation_note_v1']);   // + Logbook D-105
-    expect(manifest('deviations').reads!.truebatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);
+    expect(manifest('deviations').reads!.truebatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);
 
     const all = {
       ...tb, licences: ['hello', 'truebatch', 'deviations', 'qms', 'logbook', 'mms'],
@@ -697,7 +699,7 @@ describe('TrueBatch Tablets Packing, a second product from the TrueBatch repo (D
     expect(caddyfile({ ...config, proxy: 'external' })).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy 127.0.0.1:8111\n}');
     expect(caddyfile(config)).toContain('truebatch-packing.ci.example {\n  import security_headers\n  reverse_proxy truebatch_packing:3000\n}');
     expect(tp.links.truebatch_packing.master_data).toEqual(manifest('truebatch_packing').reads!.master_data);
-    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1', 'pack_v1', 'step_signature_v1', 'master_version_v1', 'printed_material_v1', 'line_check_v1', 'batch_certification_v1']);   // D-200 auditor views round 2   // D-194: pack_v1
+    expect(manifest('truebatch_packing').publishes).toEqual(['packing_batch_v1', 'equipment_use_v1', 'material_use_v1', 'deviation_note_v1', 'lab_request_v1', 'master_lab_field_v1', 'pack_v1', 'step_signature_v1', 'master_version_v1', 'printed_material_v1', 'line_check_v1', 'batch_certification_v1', 'stoppage_v1']);   // D-270: line stoppages (packing 0121)   // D-200 auditor views round 2   // D-194: pack_v1
     // It reads the released bulk batches of TrueBatch Tablets only while TrueBatch is licensed and linked.
     expect(() => checkConfig({ ...tp, links: { ...tp.links, truebatch_packing: { ...tp.links.truebatch_packing, truebatch: ['batch_fact_v1'] } } }, raw))
       .toThrow(/link truebatch_packing -> truebatch: provider is not licensed/);
@@ -870,8 +872,8 @@ describe('Release 1.6.0: Deviations files TrueBatch Tablets Packing\'s deviation
   it('PL-08 Deviations reads Packing\'s deviation_note_v1, published by Packing with TrueBatch\'s name; the URL comes only with the link', () => {
     expect(manifest('truebatch_packing').publishes).toContain('deviation_note_v1');
     expect(manifest('truebatch').publishes).toContain('deviation_note_v1');                        // the same view name in both (Deviations D-53)
-    expect(manifest('deviations').reads!.truebatch_packing).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1']);   // D-57 replaces D-53: its batches and uses are read
-    expect(manifest('deviations').reads!.truebatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1']);   // stays (D-51)
+    expect(manifest('deviations').reads!.truebatch_packing).toEqual(['packing_batch_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // D-57 replaces D-53: its batches and uses are read
+    expect(manifest('deviations').reads!.truebatch).toEqual(['batch_fact_v1', 'equipment_use_v1', 'deviation_note_v1', 'material_use_v1']);   // stays (D-51)
     for (const provider of ['truebatch', 'truebatch_packing'])
       expect(manifest('deviations').reads![provider]!.filter((v) => !manifest(provider).publishes.includes(v)), `deviations -> ${provider}`).toEqual([]);
 

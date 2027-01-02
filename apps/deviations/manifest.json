@@ -61,7 +61,8 @@
       "room_v1",
       "equipment_v1",
       "instrument_v1",
-      "product_v1"
+      "product_v1",
+      "supplier_v1"
     ],
     "identity": [
       "employee_v1",
@@ -77,51 +78,67 @@
     "truebatch": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_packing": [
       "packing_batch_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_injectables": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_injectables_packing": [
       "packing_batch_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_capsules": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_capsules_packing": [
       "packing_batch_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_liquids": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_liquids_packing": [
       "packing_batch_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "truebatch_api": [
       "batch_fact_v1",
       "equipment_use_v1",
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "material_use_v1"
     ],
     "lims": [
       "oos_v1",
-      "instrument_use_v1"
+      "instrument_use_v1",
+      "sample_v1",
+      "result_v1",
+      "oos_investigation_v1",
+      "result_people_v1",
+      "lab_item_use_v1",
+      "lab_item_v1",
+      "analyst_training_v1"
     ],
     "qms": [
       "capa_v1"
@@ -130,7 +147,20 @@
       "cpv_signal_v1"
     ],
     "historian": [
-      "deviation_note_v1"
+      "deviation_note_v1",
+      "batch_v1",
+      "excursion_v1",
+      "finding_v1",
+      "tag_v1",
+      "tag_hourly_v1"
+    ],
+    "mms": [
+      "dispense_v1",
+      "lot_v1",
+      "lot_test_v1"
+    ],
+    "recruitment": [
+      "training_v1"
     ]
   },
   "source": {
