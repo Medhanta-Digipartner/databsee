@@ -681,6 +681,5 @@ outside_logins:
     truebatch_capsules_packing: [deviation_note_v1, packing_batch_v1, pack_v1, equipment_use_v1, lab_request_v1, material_use_v1, step_signature_v1, master_version_v1, printed_material_v1, line_check_v1, batch_certification_v1]
     truebatch_injectables_packing: [deviation_note_v1, packing_batch_v1, pack_v1, equipment_use_v1, lab_request_v1, material_use_v1, step_signature_v1, master_version_v1, printed_material_v1, line_check_v1, batch_certification_v1]
     historian: [tag_v1, tag_hourly_v1, excursion_v1, finding_v1, batch_v1, maintenance_recommendation_v1, cpv_parameter_v1, cpv_report_v1, deviation_note_v1]
-paper_ai: # D-268 Import from paper: the host paper AI bridge (/run/paper-ai); token in /etc/paper-ai/instances/medhanta-plant/token (host only)
-  products: [logbook, truebatch, qms]
-  token: true
+# D-268 Import from paper: the host paper AI bridge (/run/paper-ai); the instance token file stays on the host only.
+paper_ai: { products: [logbook, truebatch, qms], token: true }
