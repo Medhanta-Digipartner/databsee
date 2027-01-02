@@ -72,3 +72,4 @@
 | 2026-12-27 | Plant to v1.28.105 (D-265): CLEAR multi-area remove + text boxes grow + route race fix; audit=8727a2c6aab5b4cb7920d6ea7cc6fe616194f6f8 |
 | 2026-12-27 | Plant to v1.28.106 (D-266): CLEAR four sections: schedule, auditor qualification, external audit, vendor audit, gap assessment; audit=7f003a686def50b2a61126843f4062356ecdcbe0 |
 | 2026-12-27 | Plant to v1.28.107 (D-267): CLEAR four sections fixes; audit=bf0c8148b27170d2e425477ccf77018552cb31b5 |
+| 2027-01-02 | Plant to v1.28.108 (D-269): paper import, ASSURE and DIVE redesign, DIVE report builder; logbook=5b1f1f8f00bacd0cd8c1dba06d5d840dc54b76da truebatch=ccbf0593df8fb9c5be8acbe00031ba35afa0c21b qms=f64c9090a2d098d5ed4d5f6bc84b34b721f52677 deviations=8c1d3e3ee59431ef4d1f7441ec3ebc893a93f1ee |
