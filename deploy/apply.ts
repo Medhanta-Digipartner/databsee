@@ -8,7 +8,7 @@
 // are switched only where they differ from the server, each switch logged in platform.link_log with the config's
 // change reference and reason (PL-02, PL-10). Migrations are additive, so a rollback leaves them in place.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
@@ -229,7 +229,28 @@ export function productEnv(config: Config, secrets: Secrets, p: string): Record<
     OIDC_ISSUER: `https://${config.domain}/oidc`,
     OIDC_CLIENT_SECRET: secrets.oidc.clients[p] ?? '',
     OIDC_REDIRECT_URI: `https://${productHost(p, config.domain)}/cb`,
+    ...paperAiEnv(config, p),
   };
+}
+
+/** D-268: where a product in config "paper_ai" finds the host's paper AI bridge (deploy/compose.paper-ai.yml mounts them). */
+export const PAPER_AI = { url: 'unix:/run/paper-ai/ai.sock', tokenFile: '/run/paper-ai-token/token' };
+export function paperAiEnv(config: Pick<Config, 'paper_ai'>, p: string): Record<string, string> {
+  if (!config.paper_ai?.products.includes(p)) return {};
+  return { PAPER_AI_URL: PAPER_AI.url, ...(config.paper_ai.token ? { PAPER_AI_TOKEN_FILE: PAPER_AI.tokenFile } : {}) };
+}
+
+/** D-268: the host folder of this install's paper AI token (one per Compose project, as CLEAR's D-207). */
+export const paperAiTokenDir = (config: Pick<Config, 'instance'>) => `/etc/paper-ai/instances/${instancePaths(config).project}`;
+
+/** deploy/compose.paper-ai.yml (written by apply, not committed; only with config "paper_ai"): the bridge's socket folder
+ *  /run/paper-ai (unix socket, no port; 0660 group 1000 = the containers' node user) into the listed products' containers
+ *  only, and with "token" this install's own token folder, read-only (as the CLEAR AI bridge, D-205/D-207). */
+export function paperAiCompose(config: Pick<Config, 'paper_ai' | 'instance'>): string {
+  const products = config.paper_ai?.products ?? [];
+  const lines = products.flatMap((p) => [`  ${p}:`, '    volumes:', '      - "/run/paper-ai:/run/paper-ai"',
+    ...(config.paper_ai?.token ? [`      - "${paperAiTokenDir(config)}:/run/paper-ai-token:ro"`] : [])]);
+  return `# Written by deploy/apply.ts from config "paper_ai" (D-268): the paper AI bridge for ${products.join(', ')}.\nservices:\n${lines.join('\n')}\n`;
 }
 
 /** A product's host name: <product>.<domain>, with "_" written "-" (a host name allows no "_", and certificate
@@ -268,12 +289,14 @@ export function composeDotEnv(config: Config): string {
   ].join('\n') + '\n';
 }
 
-/** The compose files of an install, in order: the base, the host-proxy ports, an instance's own ports, the moved clock. */
+/** The compose files of an install, in order: the base, the host-proxy ports, an instance's own ports, the moved clock,
+ *  the paper AI bridge's mounts (D-268). */
 export const composeFileList = (config: Config) => [
   'deploy/compose.yml',
   ...(config.proxy === 'external' ? ['deploy/compose.external.yml'] : []),
   ...(config.instance ? ['deploy/compose.instance.yml'] : []),
   ...(config.simulation_clock ? ['deploy/compose.simulation.yml'] : []),
+  ...(config.paper_ai ? ['deploy/compose.paper-ai.yml'] : []),
 ].map((f) => path.join(ROOT, f));
 
 /** deploy/compose.instance.yml (written by apply, not committed): every host port of compose.external.yml + the
@@ -578,6 +601,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   process.env.PGPORT ??= String(config.db_port);
   process.env.MEDHANTA_PG_PORT = String(config.db_port);
   if (config.instance) writeFileSync(path.join(ROOT, 'deploy/compose.instance.yml'), instanceCompose(config));
+  // D-268: the paper AI bridge's mounts for the products in "paper_ai". With "token" the token must be on the host first:
+  // a product reads PAPER_AI_TOKEN_FILE at its start (a missing file would stop it), so apply refuses before any change.
+  if (config.paper_ai?.token && !existsSync(path.join(paperAiTokenDir(config), 'token')))
+    throw new Error(`apply ${config.customer}: refused, paper_ai.token is on but ${paperAiTokenDir(config)}/token is missing (docs/decisions.md D-268)`);
+  if (config.paper_ai) writeFileSync(path.join(ROOT, 'deploy/compose.paper-ai.yml'), paperAiCompose(config));
+  else rmSync(path.join(ROOT, 'deploy/compose.paper-ai.yml'), { force: true });
   writeFileSync(path.join(ROOT, 'deploy/.env'), composeDotEnv(config));
   // The database runs first: everything else is applied through it.
   mkdirSync(STATE, { recursive: true, mode: 0o700 });

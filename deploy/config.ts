@@ -40,7 +40,12 @@ const configSchema = z.object({
   // (core.people.manage, truebatch.master.approve, ...). Empty = optional for all. Each change is a config change (PL-10).
   mfa_required: z.array(z.union([z.literal('all'), z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)])).default([]),
   licences: z.array(name).default([]),
-  links: reads.default({}),                             // product (or core, D-75) -> provider database -> views
+  // D-268 Import from paper: the products that reach the host's paper AI bridge (reads scanned paper records into drafts a
+  // person checks and signs). Only their containers get its socket folder /run/paper-ai (deploy/compose.paper-ai.yml,
+  // written by apply) and PAPER_AI_URL. token: the host keeps this install's token in
+  // /etc/paper-ai/instances/<Compose project>/token (PAPER_AI_TOKEN_FILE); no secret is in this file.
+  paper_ai: z.object({ products: z.array(name).min(1), token: z.boolean().default(false) }).strict().optional(),
+  links: reads.default({}),                            // product (or core, D-75) -> provider database -> views
   outside_logins: reads.default({}),                    // outside system -> provider database -> views
 }).strict();
 export type Config = z.infer<typeof configSchema>;
@@ -79,6 +84,10 @@ export interface Manifest {
   // they are bundled even when that product is not licensed (Logbook D-101: the Historian's ML worker and collector).
   workers_from?: string;
 }
+
+/** D-268: the products whose image has Import from paper (reads PAPER_AI_URL, PAPER_AI_TOKEN_FILE). TrueBatch: Tablets only
+ *  so far; another edition joins this list when its image has the feature. */
+export const PAPER_AI_PRODUCTS = ['logbook', 'truebatch', 'qms'];
 
 /** A permission code: <product>.<thing>.<action>, lower case and dotted (same check as db/identity/0004). */
 export const PERMISSION_CODE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
@@ -187,6 +196,12 @@ export function checkConfig(raw: unknown, rawSecrets?: unknown): { config: Confi
   for (const [reader, map] of Object.entries(config.outside_logins))
     for (const provider of Object.keys(map))
       if (!providers.has(provider)) problems.push(`outside login ${reader} -> ${provider}: provider is not licensed`);
+  const paper = config.paper_ai?.products ?? [];
+  for (const [i, p] of paper.entries()) {
+    if (!PAPER_AI_PRODUCTS.includes(p)) problems.push(`paper_ai: ${p} has no Import from paper (only ${PAPER_AI_PRODUCTS.join(', ')})`);
+    else if (!licensed.has(p)) problems.push(`paper_ai: ${p} is not licensed`);
+    if (paper.indexOf(p) !== i) problems.push(`paper_ai: ${p} is listed twice`);
+  }
 
   let secrets: Secrets | undefined;
   if (rawSecrets !== undefined) {
